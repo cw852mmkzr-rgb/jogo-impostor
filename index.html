@@ -158,7 +158,7 @@ function ciclo(){
     if(g!==ger)return;
     falhas=0;rede.hidden=true;
     est=modo==='tv'?d:d.sala;
-    if(modo==='cel'){est.eu=d.eu;est.minha=d.palavra;if(d.sala.fase!=='fim')est.parecida=d.parecida;}
+    if(modo==='cel'){est.eu=d.eu;est.minha=d.palavra;}
     buscaFotos();pinta();
   }).catch(function(e){
     if(g!==ger)return;
@@ -189,7 +189,7 @@ function para(){fechaCamera();modo='';est=null;ger++;clearTimeout(timer);rede.hi
 function inicio(aviso){
   para();cor('espera');
   app.innerHTML='<div class="cel">'+(aviso?'<p class="erro" role="alert">'+esc(aviso)+'</p>':'')+
-    '<div class="bloco"><h1>Jogo do Impostor</h1><p>Todo mundo recebe a mesma palavra, menos o impostor, que recebe só uma parecida. Descubram quem é pelas dicas.</p></div>'+
+    '<div class="bloco"><h1>Jogo do Impostor</h1><p>Todo mundo recebe a mesma palavra, menos o impostor, que só sabe a categoria. Descubram quem é pelas dicas.</p></div>'+
     '<div class="bloco"><button class="bt" id="bTV">Esta tela é a TV</button><p class="fraco">Abre a sala e mostra o código. Use na TV ou no computador.</p></div>'+
     '<div class="bloco"><button class="bt leve" id="bCel">Entrar pelo celular</button><p class="fraco">Você vai precisar do código que aparece na TV.</p></div></div>';
   q('#bTV').onclick=function(){
@@ -305,7 +305,7 @@ function abreCel(t){
   };
   var seg=q('#seg');
   function mostra(){if(!est)return;var imp=est.eu.impostor;
-    seg.innerHTML='<span>'+(imp&&est.parecida?'Você é o impostor. A palavra do grupo parece com':imp?'A palavra é secreta':'A palavra é')+'</span><span class="placa">'+esc(imp?est.parecida||'Você é o impostor':est.minha)+'</span>';}
+    seg.innerHTML='<span>'+(imp?'Você é o impostor. A categoria é':'A palavra é')+'</span><span class="placa">'+esc(imp?est.categoria:est.minha)+'</span>';}
   function cobre(){seg.innerHTML='<span class="placa">Segure para ver</span><span>Não deixe ninguém olhar</span>';}
   cobre();seg._cobre=cobre;
   seg.addEventListener('pointerdown',function(e){e.preventDefault();try{seg.setPointerCapture(e.pointerId);}catch(x){}mostra();});
@@ -364,7 +364,7 @@ function pintaCel(){
   }else if(f==='fim'){
     var imp=est.jogadores.filter(function(j){return j.impostor;})[0];
     t=est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu';
-    s=(imp?(imp.id===eu.id?'Você era o impostor.':imp.nome+' era o impostor.'):'')+' A palavra era '+est.palavra+'.'+(est.parecida?' O impostor recebeu '+est.parecida+'.':'');
+    s=(imp?(imp.id===eu.id?'Você era o impostor.':imp.nome+' era o impostor.'):'')+' A palavra era '+est.palavra+'.';
     a=imp?'<span class="heroi"><span class="foto"'+fotoCss(imp.id)+'></span></span>':'';
     bt='Jogar de novo';trava=n<3;
   }else if(!eu.jogando){
@@ -428,7 +428,7 @@ function pintaTV(){
       '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p>';
   }else if(f==='dicas'){
     h='<h1>'+(est.final?'Duelo final':'Escrevam uma dica')+'</h1><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+
-      '<p>'+(est.final?'Sobraram dois, e um deles é o impostor. As dicas aparecem juntas na votação.':'O impostor recebeu só uma palavra parecida. Olhos nas dicas.')+'</p>'+conta;
+      '<p>'+(est.final?'Sobraram dois, e um deles é o impostor. As dicas aparecem juntas na votação.':'O impostor só sabe a categoria. Olhos nas dicas.')+'</p>'+conta;
   }else if(f==='votacao'){
     h='<h1>Quem é o impostor?</h1><p>'+(est.final?'Quem já saiu decide agora, pelo celular.':'Conversem e votem pelo celular.')+'</p><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+conta;
   }else if(f==='eliminacao'){
@@ -438,7 +438,7 @@ function pintaTV(){
     h=(x?'<div class="retrato cinza"'+fotoCss(x.id)+'></div>':'')+'<h1>'+esc(x?x.nome:'Alguém')+' saiu</h1><p>Não era o impostor. '+(js.filter(function(j){return j.vivo;}).length===2?'Agora é o duelo final.':'O impostor continua entre vocês.')+'</p>';
   }else{
     var i=js.filter(function(j){return j.impostor;})[0];
-    h=(i?'<div class="retrato"'+fotoCss(i.id)+'></div>':'')+'<h1>'+(est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu')+'</h1><p>'+(i?esc(i.nome)+' era o impostor. ':'')+'A palavra era <b>'+esc(est.palavra)+'</b>.'+(est.parecida?' O impostor recebeu <b>'+esc(est.parecida)+'</b>.':'')+'</p>';
+    h=(i?'<div class="retrato"'+fotoCss(i.id)+'></div>':'')+'<h1>'+(est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu')+'</h1><p>'+(i?esc(i.nome)+' era o impostor. ':'')+'A palavra era <b>'+esc(est.palavra)+'</b>.</p>';
   }
   poe(q('#painel'),h);
   poe(q('#pe'),f==='espera'?'':'Sala <span class="cod">'+esc(est.codigo)+'</span>');
