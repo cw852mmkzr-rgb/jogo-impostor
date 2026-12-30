@@ -221,7 +221,7 @@ function buscaFotos(){
   }).catch(function(){}).then(function(){falta.forEach(function(id){delete buscando[id];});});
 }
 function pinta(){
-  cor(est.fase==='fim'?est.vencedor:est.fase);
+  cor(est.fase==='fim'?(campeao()?'campeao':est.vencedor):est.fase);
   if(modo==='tv')pintaTV();else pintaCel();
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&modo){acordado();ciclo();}});
@@ -253,7 +253,7 @@ setInterval(function(){
 var RELOGIO='<div class="tempo" id="tempo" role="timer" aria-label="Tempo para responder" hidden><span class="num"></span><span class="barra"><span></span></span></div>';
 
 // ---------- versão nova: troca a página sozinha entre uma partida e outra ----------
-var VERSAO='2026-12-30b';
+var VERSAO='2026-12-30c';
 setInterval(function(){
   if(document.hidden||(est&&est.fase!=='espera'&&est.fase!=='fim')||q('form'))return;
   fetch('versao.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){
@@ -444,12 +444,20 @@ function avanca(){
 }
 function cartoes(lista,opc){
   return '<div class="gente'+(lista.length<5?' poucos':'')+'">'+lista.map(function(j){
-    var dentro='<span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b>'+(opc.dica?'<i>'+esc(j.dica||'Sem dica')+'</i>':'')+(opc.dono&&j.dono?'<i>Comanda o jogo</i>':'');
+    var dentro='<span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b>'+(opc.dono&&j.dono?'<i>Comanda o jogo</i>':'');
     if(opc.tocar&&IOS)return '<div class="pes'+(est.eu.voto===j.id?' sel':'')+'" style="position:relative" data-tocar="'+j.id+'">'+dentro+chave((est.eu.voto===j.id?'Escolhido: ':'Escolher ')+j.nome)+'</div>';
     if(opc.tocar)return '<button type="button" class="pes'+(est.eu.voto===j.id?' sel':'')+'" aria-pressed="'+(est.eu.voto===j.id)+'" data-tocar="'+j.id+'">'+dentro+'</button>';
     return '<div class="pes">'+dentro+(opc.tirar&&j.id!==est.eu.id?'<button type="button" class="tirar" data-tirar="'+j.id+'" aria-label="Tirar '+esc(j.nome)+'">×</button>':'')+'</div>';
   }).join('')+'</div>';
 }
+// Quem lidera sozinho com 30 pontos ou mais no fim de uma partida ganha o jogo.
+var META=30;
+function campeao(){return est.fase==='fim'&&est.campeao?acha(est.campeao):null;}
+function empatou(){
+  var m=Math.max.apply(null,est.jogadores.map(function(j){return j.pontos;}).concat(0));
+  return est.fase==='fim'&&!est.campeao&&m>=META;
+}
+var AVISO_EMPATE=' Deu empate na ponta com '+META+' ou mais: joguem outra para desempatar.';
 // Do maior para o menor; empate divide a mesma posição.
 function linhas(){
   return est.jogadores.slice().sort(function(a,b){return b.pontos-a.pontos;}).map(function(j){
@@ -474,6 +482,12 @@ function pintaCel(){
     t=est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu';
     s=(imp?(imp.id===eu.id?'Você era o impostor.':imp.nome+' era o impostor.'):'')+' A palavra era '+est.palavra+'.';
     bt='Jogar de novo';trava=n<3;
+    var cp=campeao();
+    if(cp){
+      s=(est.vencedor==='grupo'?'O grupo venceu a última partida. ':'O impostor venceu a última partida. ')+s;
+      t=cp.id===eu.id?'Você ganhou o jogo!':cp.nome+' ganhou o jogo!';
+      bt='Começar outro jogo do zero';
+    }else if(empatou())s+=AVISO_EMPATE;
   }else if(!eu.jogando){
     t='Você entra na próxima';s='A partida já começou. Acompanhe pela TV.';
   }else if(f==='anuncio'){
@@ -481,14 +495,14 @@ function pintaCel(){
     t=x&&x.id===eu.id?'Você saiu':(x?x.nome:'Alguém')+' saiu';
     s=x&&x.id===eu.id?'O impostor escolheu você. No duelo final, você ajuda a votar.':'O impostor continua entre vocês.';
   }else if(f==='dicas'){
-    if(!eu.vivo){t=est.final?'Duelo final':'Você está fora';s=est.final?'Leia as duas dicas na TV e se prepare para votar.':'Acompanhe pela TV. No duelo final, você vota.';}
+    if(!eu.vivo){t=est.final?'Duelo final':'Você está fora';s=est.final?'As duas dicas aparecem na TV na hora da votação. Você vota.':'Acompanhe pela TV. No duelo final, você vota.';}
     else if(eu.dica){t='Dica enviada';s='Você escreveu “'+eu.dica+'”. '+(c.falta?(c.falta===1?'Falta 1 pessoa.':'Faltam '+c.falta+' pessoas.'):'');}
     else{
       t=est.final?'Duelo final':'Escreva uma dica';s='Categoria: '+est.categoria+'. Dê uma pista sem entregar a palavra.';
       a='<form novalidate><div><label class="rot" for="dica">Sua dica, até 20 letras</label><input class="campo" id="dica" maxlength="20" autocomplete="off"></div><span class="envia"><button class="bt">Enviar dica</button>'+chave('Enviar dica')+'</span></form>';
     }
   }else if(f==='votacao'){
-    if(eu.participa){t='Quem é o impostor?';s=meu?'Seu voto: '+meu.nome+'. Dá para trocar até o último voto.':'Toque na foto para votar.';a=cartoes(alvos,{tocar:true,dica:true});}
+    if(eu.participa){t='Quem é o impostor?';s=meu?'Seu voto: '+meu.nome+'. Dá para trocar até o último voto.':'Leia as dicas na TV e toque na foto para votar.';a=cartoes(alvos,{tocar:true});}
     else if(est.final){t='Estão julgando vocês';s='Quem saiu do jogo está votando. Boa sorte.';}
     else{t='Você está fora';s='O grupo está votando. No duelo final, você vota.';}
   }else if(f==='eliminacao'){
@@ -511,7 +525,7 @@ function pintaCel(){
   var resta=f==='dicas'||f==='votacao'||f==='eliminacao'?'<p>'+c.ok+' de '+c.total+(f==='dicas'?' escreveram':f==='votacao'?' votaram':' tocaram')+'</p>':'';
   poe(d,resta+'<button class="bt"'+(trava?' disabled':'')+'>'+bt+'</button>');
   // Placar geral: sempre no fim da tela; depois da partida, com o que cada um ganhou.
-  poe(q('#geral'),est.partida||f==='fim'?'<h2>Placar geral</h2><ol class="placar'+(f==='fim'?'':' curto')+'">'+linhas()+'</ol>':'');
+  poe(q('#geral'),est.partida||f==='fim'?'<h2>Placar geral, até '+META+'</h2><ol class="placar'+(f==='fim'?'':' curto')+'">'+linhas()+'</ol>':'');
 }
 
 // ---------- TV ----------
@@ -534,12 +548,12 @@ function pintaTV(){
   if(f==='espera'){
     h='<h1>Jogo do Impostor</h1><p>Aponte a câmera do celular para o quadrado e tire uma selfie para entrar.</p>'+
       '<div class="qr"><div class="img">'+qr(url)+'</div><div><p>Código</p><div class="placa cod">'+esc(est.codigo)+'</div></div></div>'+
-      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p>'+(est.partida?'':'<p>Cada voto certo vale 1 ponto. O impostor ganha 3 a cada votação em que escapa.</p>');
+      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p>'+(est.partida?'':'<p>Cada voto certo vale 1 ponto. O impostor ganha 3 a cada votação em que escapa. Quem chegar a '+META+' ganha o jogo.</p>');
   }else if(f==='dicas'){
     h='<h1>'+(est.final?'Duelo final':'Escrevam uma dica')+'</h1><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+
-      '<p>'+(est.final?'Sobraram dois, e um deles é o impostor. As dicas aparecem juntas na votação.':'O impostor só sabe a categoria. Olhos nas dicas.')+'</p>'+conta;
+      '<p>'+(est.final?'Sobraram dois, e um deles é o impostor. As dicas aparecem na votação.':'O impostor só sabe a categoria. As dicas aparecem aqui na votação.')+'</p>'+conta;
   }else if(f==='votacao'){
-    h='<h1>Quem é o impostor?</h1><p>'+(est.final?'Quem já saiu decide agora, pelo celular.':'Votem pelo celular antes do tempo acabar.')+'</p><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+conta;
+    h='<h1>Quem é o impostor?</h1><p>'+(est.final?'Quem já saiu decide agora, pelo celular.':'Leiam as dicas e votem pelo celular.')+'</p><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+conta;
   }else if(f==='eliminacao'){
     h='<h1>O grupo errou</h1><p>O impostor vai tirar alguém do jogo. Todo mundo toca em uma pessoa no celular, para ninguém saber quem escolheu.</p>'+conta;
   }else if(f==='anuncio'){
@@ -547,19 +561,21 @@ function pintaTV(){
     h=(x?'<div class="retrato cinza"'+fotoCss(x.id)+'></div>':'')+'<h1>'+esc(x?x.nome:'Alguém')+' saiu</h1><p>Não era o impostor. '+(js.filter(function(j){return j.vivo;}).length===2?'Agora é o duelo final.':'O impostor continua entre vocês.')+' A próxima rodada começa sozinha.</p>';
   }else{
     var i=js.filter(function(j){return j.impostor;})[0];
-    h=(i?'<div class="retrato"'+fotoCss(i.id)+'></div>':'')+'<h1>'+(est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu')+'</h1><p>'+(i?esc(i.nome)+' era o impostor. ':'')+'A palavra era <b>'+esc(est.palavra)+'</b>.</p>';
+    h=(i?'<div class="retrato"'+fotoCss(i.id)+'></div>':'')+'<h1>'+(est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu')+'</h1><p>'+(i?esc(i.nome)+' era o impostor. ':'')+'A palavra era <b>'+esc(est.palavra)+'</b>.'+(empatou()?AVISO_EMPATE:'')+'</p>';
+    var cp=campeao();
+    if(cp)h='<div class="retrato"'+fotoCss(cp.id)+'></div><h1>'+esc(cp.nome)+' ganhou o jogo!</h1><p>Fez '+cp.pontos+' pontos. '+(i?(i.id===cp.id?'Também era o impostor. ':esc(i.nome)+' era o impostor. '):'')+'A palavra era <b>'+esc(est.palavra)+'</b>.</p>';
   }
   q('#painel').className='bloco '+f;
   poe(q('#painel'),h);
   // Placar geral: faixa embaixo em todas as etapas; no fim vira a tabela grande.
   var fx=q('#geral');fx.hidden=!est.partida||f==='fim'||!n;
-  poe(fx,'<h2>Placar geral</h2><ol>'+js.slice().sort(function(a,b){return b.pontos-a.pontos;}).map(function(j){return '<li>'+esc(j.nome)+'<b>'+j.pontos+'</b></li>';}).join('')+'</ol>');
+  poe(fx,'<h2>Placar geral, até '+META+'</h2><ol>'+js.slice().sort(function(a,b){return b.pontos-a.pontos;}).map(function(j){return '<li>'+esc(j.nome)+'<b>'+j.pontos+'</b></li>';}).join('')+'</ol>');
   poe(q('#pe'),f==='espera'?'':'Sala <span class="cod">'+esc(est.codigo)+'</span>');
   var g=q('#grade'), lado=tamanho(g,n);
   g.style.setProperty('--lado',lado+'px');
   if(f==='fim'){
     var duas=n>8, qtd=duas?Math.ceil(n/2):n, lin=Math.floor(Math.min(innerHeight*.13,(g.clientHeight-innerHeight*.11)/qtd));
-    poe(g,'<div class="tabela"><h2>Placar geral</h2><ol class="placar'+(duas?' duas':'')+'" style="--lin:'+lin+'px;--linhas:'+qtd+'">'+linhas()+'</ol></div>');
+    poe(g,'<div class="tabela"><h2>Placar geral, até '+META+'</h2><ol class="placar'+(duas?' duas':'')+'" style="--lin:'+lin+'px;--linhas:'+qtd+'">'+linhas()+'</ol></div>');
     return;
   }
   var valendo=est.partida>0;
@@ -568,7 +584,7 @@ function pintaTV(){
     if(f==='espera')txt=j.dono?'Comanda o jogo':'';
     else if(!j.jogando)txt='Entra na próxima';
     else if(!j.vivo)txt=est.final&&f==='votacao'?(j.tocou?'Votou':'Votando…'):'Fora';
-    else if(j.dica&&f!=='anuncio'){txt=j.dica;dica=true;}
+    else if(j.dica&&f==='votacao'){txt=j.dica;dica=true;}
     else if(f==='dicas')txt=j.escreveu?'Escreveu':'Pensando…';
     else if(f==='votacao')txt='Sem dica';
     if((f==='votacao'||f==='eliminacao')&&j.tocou&&j.vivo)cl+=' alvo';
