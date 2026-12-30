@@ -32,7 +32,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:4px solid var(--tinta);outline-offset:3px}
 [hidden]{display:none!important}
 .fraco{color:var(--fraca)}
-.oculto{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 
 /* ---------- celular ---------- */
 .cel{max-width:480px;margin:0 auto;min-height:100vh;padding:20px 20px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
@@ -49,11 +48,17 @@ label.rot{display:block;font-weight:700;margin-bottom:6px}
 .campo.cod{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:34px;letter-spacing:.18em;text-transform:uppercase}
 form{display:flex;flex-direction:column;gap:18px}
 .rodape span:empty{display:none}
-.selfie{display:flex;align-items:center;gap:16px;cursor:pointer}
-.selfie .quadro{flex:none;width:112px;height:112px;border-radius:6px;background:var(--campo) center/cover;color:var(--campo-tinta);display:flex;align-items:center;justify-content:center}
+.selfie{display:flex;align-items:center;gap:16px}
+.selfie .quadro{flex:none;position:relative;overflow:hidden;width:128px;height:128px;border-radius:6px;background:var(--campo) center/cover;color:var(--campo-tinta);display:flex;align-items:center;justify-content:center}
 .selfie .quadro svg{width:46px;height:46px}
-.selfie b{display:block;font-size:20px;text-decoration:underline;text-underline-offset:4px}
-.oculto:focus-visible + .selfie{outline:4px solid var(--tinta);outline-offset:3px}
+.selfie video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.selfie .acoes{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.selfie .bt{min-height:56px;padding:10px 12px;font-size:18px}
+.selfie.viva{flex-direction:column;align-items:stretch}
+.selfie.viva .quadro{width:100%;height:auto;padding-top:100%}
+.selfie .arq{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.selfie .arq input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:100px;cursor:pointer}
+.selfie .arq:focus-within{outline:4px solid var(--tinta);outline-offset:3px}
 .erro{background:#1b1420;color:#fff;padding:12px 16px;border-radius:6px;font-weight:600}
 .bloco{display:flex;flex-direction:column;gap:14px}
 
@@ -180,7 +185,7 @@ function pinta(){
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&modo){acordado();ciclo();}});
 
 // ---------- tela inicial ----------
-function para(){modo='';est=null;ger++;clearTimeout(timer);rede.hidden=true;}
+function para(){fechaCamera();modo='';est=null;ger++;clearTimeout(timer);rede.hidden=true;}
 function inicio(aviso){
   para();cor('espera');
   app.innerHTML='<div class="cel">'+(aviso?'<p class="erro" role="alert">'+esc(aviso)+'</p>':'')+
@@ -196,27 +201,69 @@ function inicio(aviso){
 }
 
 // ---------- entrar pelo celular ----------
+var CAMERA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>';
+var fluxo=null;
+function fechaCamera(){if(fluxo){fluxo.getTracks().forEach(function(t){t.stop();});fluxo=null;}}
 function entrar(cod){
   para();cor('espera');
   var foto='';
   app.innerHTML='<div class="cel"><h1>Entre no jogo</h1><form novalidate>'+
     '<div><label class="rot" for="cod">Código da TV</label><input class="campo cod" id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(cod)+'"></div>'+
     '<div><label class="rot" for="nome">Seu nome</label><input class="campo" id="nome" maxlength="14" autocomplete="given-name" value="'+esc(le('imp_nome'))+'"></div>'+
-    '<div><input class="oculto" type="file" id="arq" accept="image/*" capture="user"><label class="selfie" for="arq"><span class="quadro" id="quadro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></span><span><b id="fTit">Tirar selfie</b><span class="fraco">Ela aparece na TV e para quem estiver na sala.</span></span></label></div>'+
-    '<p class="erro" role="alert" id="err" hidden></p><button class="bt">Entrar na sala</button></form></div>';
-  var err=q('#err'), bt=q('.bt');
+    '<div><span class="rot" style="display:block;font-weight:700;margin-bottom:6px">Sua selfie</span><div class="selfie" id="selfie"><div class="quadro" id="quadro">'+CAMERA+'</div>'+
+    '<div class="acoes"><button type="button" class="bt leve" id="bFoto">Abrir câmera</button><div class="bt leve arq"><span>Escolher foto</span><input type="file" id="arq" accept="image/*" aria-label="Escolher uma foto do aparelho"></div></div></div>'+
+    '<p class="fraco" style="margin-top:8px">Aparece na TV e para quem estiver na sala.</p></div>'+
+    '<p class="erro" role="alert" id="err" hidden></p><button class="bt" id="bEntrar">Entrar na sala</button></form></div>';
+  var err=q('#err'), bt=q('#bEntrar'), bF=q('#bFoto'), quadro=q('#quadro'), caixa=q('#selfie'), video=null, abrindo=false;
   function falha(m){err.textContent=m;err.hidden=!m;}
+  function pronta(d){
+    foto=d;fechaCamera();video=null;caixa.classList.remove('viva');
+    quadro.innerHTML=d?'':CAMERA;quadro.style.backgroundImage=d?'url('+d+')':'';
+    bF.className='bt leve';bF.textContent=d?'Tirar outra':'Abrir câmera';
+  }
+  function semCamera(e){
+    abrindo=false;pronta(foto);
+    var n=e&&e.name;
+    falha(n==='NotAllowedError'||n==='SecurityError'?'A câmera está bloqueada para esta página. Toque em “Escolher foto”: ali também dá para tirar uma na hora.'
+      :'A câmera não abriu aqui. Toque em “Escolher foto”: ali também dá para tirar uma na hora.');
+  }
+  // A câmera abre dentro da página: não depende do seletor de arquivos do celular.
+  bF.onclick=function(){
+    if(abrindo)return;
+    if(video){
+      if(!video.videoWidth)return falha('A câmera ainda está abrindo. Espere um instante.');
+      try{pronta(quadrada(video,video.videoWidth,video.videoHeight,true));falha('');}catch(e){semCamera(e);}
+      return;
+    }
+    falha('');
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return semCamera();
+    abrindo=true;bF.textContent='Toque em Permitir…';
+    navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:640}}}).then(function(st){
+      abrindo=false;
+      if(!document.body.contains(bF)){st.getTracks().forEach(function(t){t.stop();});return;}
+      fluxo=st;st.getTracks()[0].onended=function(){pronta(foto);};   // outro app tomou a câmera
+      video=document.createElement('video');
+      video.muted=true;video.autoplay=true;video.playsInline=true;
+      video.setAttribute('muted','');video.setAttribute('autoplay','');video.setAttribute('playsinline','');
+      quadro.innerHTML='';quadro.style.backgroundImage='';quadro.appendChild(video);
+      video.srcObject=st;caixa.classList.add('viva');
+      bF.className='bt';bF.textContent='Tirar foto';
+      var p=video.play();if(p&&p.catch)p.catch(function(){});
+    }).catch(semCamera);
+  };
   q('#arq').onchange=function(){
-    var f=this.files&&this.files[0];if(!f)return;
-    q('#fTit').textContent='Preparando a foto…';
-    reduz(f).then(function(d){foto=d;q('#quadro').style.backgroundImage='url('+d+')';q('#quadro').innerHTML='';q('#fTit').textContent='Tirar outra';falha('');})
-    .catch(function(){q('#fTit').textContent='Tirar selfie';falha('Não consegui abrir essa foto. Tente tirar outra.');});
+    var f=this.files&&this.files[0];this.blur();if(!f)return;
+    falha('');bF.textContent='Preparando…';
+    reduz(f).then(function(d){pronta(d);falha('');})
+    .catch(function(){pronta(foto);falha('Não consegui abrir essa foto. Tente outra.');});
+    this.value='';
   };
   q('form').onsubmit=function(ev){
     ev.preventDefault();
     var c=q('#cod').value.trim().toUpperCase(), n=q('#nome').value.trim();
     if(c.length!==4)return falha('O código tem 4 letras. Olhe na TV.');
     if(n.length<2)return falha('Escreva seu nome, com pelo menos 2 letras.');
+    if(video)return falha('Toque em “Tirar foto” para usar a selfie.');
     if(!foto)return falha('Tire uma selfie para entrar.');
     falha('');bt.disabled=true;bt.textContent='Entrando…';
     rpc('imp_entrar',{p_codigo:c,p_nome:n,p_foto:foto}).then(function(d){
@@ -224,18 +271,22 @@ function entrar(cod){
     }).catch(function(e){bt.disabled=false;bt.textContent='Entrar na sala';falha(e.message);});
   };
 }
+// Recorta no quadrado e reduz: o banco só aceita selfies pequenas.
+function quadrada(fonte,w,h,espelha){
+  var L=320,l=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=L;
+  var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,L,L);
+  if(espelha){x.translate(L,0);x.scale(-1,1);}
+  x.drawImage(fonte,(w-l)/2,(h-l)/2,l,l,0,0,L,L);
+  var k=.78,d=c.toDataURL('image/jpeg',k);
+  while(d.length>90000&&k>.3){k-=.12;d=c.toDataURL('image/jpeg',k);}
+  return d;
+}
 function reduz(arq){
   return new Promise(function(ok,nao){
     var u=URL.createObjectURL(arq), im=new Image();
     im.onerror=function(){URL.revokeObjectURL(u);nao();};
     im.onload=function(){
-      try{
-        var L=320,l=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=L;
-        var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,L,L);
-        x.drawImage(im,(im.naturalWidth-l)/2,(im.naturalHeight-l)/2,l,l,0,0,L,L);
-        var qd=.78,d=c.toDataURL('image/jpeg',qd);
-        while(d.length>90000&&qd>.3){qd-=.12;d=c.toDataURL('image/jpeg',qd);}
-        URL.revokeObjectURL(u);ok(d);
+      try{var d=quadrada(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);ok(d);
       }catch(e){nao();}
     };
     im.src=u;
