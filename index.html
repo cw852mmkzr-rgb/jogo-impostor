@@ -79,6 +79,10 @@ form{display:flex;flex-direction:column;gap:18px}
 .rede{position:fixed;left:0;right:0;top:0;z-index:9;padding:8px 16px;background:#1b1420;color:#fff;text-align:center;font-weight:600}
 .fora .foto{filter:grayscale(1);opacity:.55}
 
+.trem{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;z-index:1;-webkit-tap-highlight-color:transparent}
+.envia{position:relative;display:block}
+.envia .bt{width:100%}
+
 /* ---------- tempo ---------- */
 .tempo{display:flex;align-items:center;gap:12px;font-family:Anton,Impact,sans-serif;font-size:30px;line-height:1}
 .tempo .num{flex:none;min-width:1.2em;text-align:center}
@@ -158,7 +162,7 @@ form{display:flex;flex-direction:column;gap:18px}
 var API='https://pbxdedltrnnsfihissuq.supabase.co/rest/v1/rpc/';
 var CHAVE='sb_publishable_GsGJt86tb_ieElxwsI53RA_dcoFLaZV';
 var app=document.getElementById('app'), rede=document.getElementById('rede');
-var modo='', token='', est=null, fotos={}, buscando={}, ger=0, timer=0, falhas=0, ocupado=false;
+var modo='', token='', est=null, fotos={}, buscando={}, ger=0, timer=0, falhas=0, ocupado=false, fila=null;
 
 // ---------- utilidades ----------
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
@@ -205,7 +209,7 @@ function ciclo(){
       inicio(modo==='tv'?'Essa sala já terminou. Crie outra.':'Você não está mais nessa sala.');return;
     }
     if(++falhas>1)rede.hidden=false;
-  }).then(function(){if(g===ger&&modo)timer=setTimeout(ciclo,document.hidden?6000:1500);});
+  }).then(function(){if(g===ger&&modo)timer=setTimeout(ciclo,document.hidden?6000:est&&est.resta!=null?1000:1500);});
 }
 function buscaFotos(){
   var falta=est.jogadores.map(function(j){return j.id;}).filter(function(id){return !fotos[id]&&!buscando[id];});
@@ -223,23 +227,25 @@ function pinta(){
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&modo){acordado();ciclo();}});
 
 // ---------- tempo para responder ----------
-var LIMITE=20, FOLGA=2, prazo=0, avisado='', enviado='';
+var LIMITE=25, FOLGA=1.2, prazo=0, avisado='', enviado='';
 function agora(){return window.performance?performance.now():Date.now();}
 function etapa(){return est.partida+'.'+est.rodada+est.fase;}
 setInterval(function(){
   var el=q('#tempo');if(!el||!est)return;
   if(est.resta==null){el.hidden=true;return;}
-  var falta=(prazo-agora())/1000, seg=Math.max(0,Math.min(LIMITE,falta-FOLGA)), e=etapa();
-  el.hidden=false;el.className='tempo'+(seg<=5?' pouco':'');
+  // No anúncio de quem saiu ninguém responde: são 8 s de leitura, sem folga.
+  var ler=est.fase==='anuncio', lim=ler?8:LIMITE;
+  var falta=(prazo-agora())/1000, seg=Math.max(0,Math.min(lim,falta-(ler?0:FOLGA))), e=etapa();
+  el.hidden=false;el.className='tempo'+(seg<=5&&!ler?' pouco':'');
   poe(el.firstChild,String(Math.ceil(seg)));
-  el.lastChild.firstChild.style.transform='scaleX('+(seg/LIMITE)+')';
+  el.lastChild.firstChild.style.transform='scaleX('+(seg/lim)+')';
   // Acabou o tempo: o que já estava escrito vai assim mesmo.
   if(seg<=0&&modo==='cel'&&enviado!==e){
     enviado=e;var d=q('#dica');
     if(d&&d.value.trim())faz('imp_dica',{p_dica:d.value.trim()});
   }
   // Depois da folga, avisa o banco. A TV vai primeiro; os celulares cobrem.
-  if(falta<=(modo==='tv'?0:-.8)&&avisado!==e){
+  if(falta<=(modo==='tv'?0:-.3)&&avisado!==e){
     avisado=e;
     rpc('imp_tempo',{p_token:token}).then(function(){if(modo)ciclo();}).catch(function(){avisado='';});
   }
@@ -247,7 +253,7 @@ setInterval(function(){
 var RELOGIO='<div class="tempo" id="tempo" role="timer" aria-label="Tempo para responder" hidden><span class="num"></span><span class="barra"><span></span></span></div>';
 
 // ---------- versão nova: troca a página sozinha entre uma partida e outra ----------
-var VERSAO='2026-12-30a';
+var VERSAO='2026-12-30b';
 setInterval(function(){
   if(document.hidden||(est&&est.fase!=='espera'&&est.fase!=='fim')||q('form'))return;
   fetch('versao.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){
@@ -366,6 +372,14 @@ function reduz(arq){
   });
 }
 
+// ---------- vibrar a cada resposta ----------
+// Android: navigator.vibrate. O iPhone não tem essa função: lá só o toque de
+// verdade numa chave (input switch) treme, por isso ela fica invisível por cima
+// dos botões de resposta.
+var IOS=(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&'switch' in document.createElement('input');
+function chave(rot){return IOS?'<input type="checkbox" switch class="trem" aria-label="'+esc(rot)+'">':'';}
+function vibra(){try{if(navigator.vibrate)navigator.vibrate(70);}catch(e){}}
+
 // ---------- celular: a partida ----------
 function abreCel(t){
   modo='cel';token=t;est=null;acordado();
@@ -389,21 +403,31 @@ function abreCel(t){
   q('#acao').addEventListener('click',function(e){
     var x=e.target.closest('[data-tirar]'), p=e.target.closest('[data-tocar]');
     if(x){var j=acha(x.getAttribute('data-tirar'));if(j&&confirm('Tirar '+j.nome+' da sala?'))faz('imp_remover',{p_alvo:j.id});}
-    else if(p){est.eu.voto=p.getAttribute('data-tocar');pinta();faz('imp_tocar',{p_alvo:est.eu.voto});}
+    else if(p){
+      var id=p.getAttribute('data-tocar'), ja=est.eu.voto===id;
+      vibra();
+      // No iPhone espera a chave terminar o toque antes de redesenhar a tela.
+      setTimeout(function(){if(!est||ja)return;est.eu.voto=id;pinta();faz('imp_tocar',{p_alvo:id});},IOS?60:0);
+    }
+    else if(e.target.className==='trem')setTimeout(mandaDica,60);
   });
-  q('#acao').addEventListener('submit',function(e){e.preventDefault();
-    var v=q('#dica').value.trim();if(!v)return erroCel('Escreva uma dica antes de enviar.');
-    faz('imp_dica',{p_dica:v});});
+  function mandaDica(){
+    var d=q('#dica'),v=d?d.value.trim():'';if(!d)return;
+    if(!v)return erroCel('Escreva uma dica antes de enviar.');
+    vibra();faz('imp_dica',{p_dica:v});
+  }
+  q('#acao').addEventListener('submit',function(e){e.preventDefault();mandaDica();});
   q('#dono').addEventListener('click',function(e){if(e.target.closest('.bt'))avanca();});
   ciclo();
 }
 function erroCel(m){var e=q('#err');if(e){e.textContent=m||'';e.hidden=!m;}}
 function faz(nome,args){
-  if(ocupado)return;ocupado=true;erroCel('');
+  if(ocupado){if(nome==='imp_tocar')fila=args;return;}
+  ocupado=true;erroCel('');
   ger++;clearTimeout(timer);           // resposta antiga não pode desfazer o toque
   args.p_token=token;
   rpc(nome,args).catch(function(e){if(e.message!=='SESSAO_INVALIDA')erroCel(e.message);})
-  .then(function(){ocupado=false;if(modo)ciclo();});
+  .then(function(){ocupado=false;var a=fila;fila=null;if(!modo)return;if(a)faz('imp_tocar',a);else ciclo();});
 }
 // Quem precisa agir agora e quantos ainda faltam.
 function contagem(){
@@ -421,6 +445,7 @@ function avanca(){
 function cartoes(lista,opc){
   return '<div class="gente'+(lista.length<5?' poucos':'')+'">'+lista.map(function(j){
     var dentro='<span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b>'+(opc.dica?'<i>'+esc(j.dica||'Sem dica')+'</i>':'')+(opc.dono&&j.dono?'<i>Comanda o jogo</i>':'');
+    if(opc.tocar&&IOS)return '<div class="pes'+(est.eu.voto===j.id?' sel':'')+'" style="position:relative" data-tocar="'+j.id+'">'+dentro+chave((est.eu.voto===j.id?'Escolhido: ':'Escolher ')+j.nome)+'</div>';
     if(opc.tocar)return '<button type="button" class="pes'+(est.eu.voto===j.id?' sel':'')+'" aria-pressed="'+(est.eu.voto===j.id)+'" data-tocar="'+j.id+'">'+dentro+'</button>';
     return '<div class="pes">'+dentro+(opc.tirar&&j.id!==est.eu.id?'<button type="button" class="tirar" data-tirar="'+j.id+'" aria-label="Tirar '+esc(j.nome)+'">×</button>':'')+'</div>';
   }).join('')+'</div>';
@@ -429,7 +454,7 @@ function cartoes(lista,opc){
 function linhas(){
   return est.jogadores.slice().sort(function(a,b){return b.pontos-a.pontos;}).map(function(j){
     var pos=1+est.jogadores.filter(function(o){return o.pontos>j.pontos;}).length, v=j.voto&&acha(j.voto);
-    var sub=!j.jogando?'Entra na próxima':j.impostor?'Era o impostor'
+    var sub=!j.jogando?'Entra na próxima':j.impostor?(j.ganhou?'Impostor, escapou '+plural(j.ganhou/3,'vez','vezes'):'Era o impostor')
       :j.ganhou?(j.ganhou===1?'Acertou 1 voto':'Acertou '+j.ganhou+' votos'):v?'Votou em '+v.nome:'Sem acertos';
     return '<li class="lin"><span class="pos">'+pos+'</span><span class="foto"'+fotoCss(j.id)+'></span><span class="quem"><b>'+esc(est.eu&&est.eu.id===j.id?'Você':j.nome)+'</b><i>'+esc(sub)+'</i></span>'+
       (j.ganhou?'<span class="mais">+'+j.ganhou+'</span>':'')+'<span class="pts">'+j.pontos+'</span></li>';
@@ -457,10 +482,10 @@ function pintaCel(){
     s=x&&x.id===eu.id?'O impostor escolheu você. No duelo final, você ajuda a votar.':'O impostor continua entre vocês.';
   }else if(f==='dicas'){
     if(!eu.vivo){t=est.final?'Duelo final':'Você está fora';s=est.final?'Leia as duas dicas na TV e se prepare para votar.':'Acompanhe pela TV. No duelo final, você vota.';}
-    else if(eu.dica){t='Dica enviada';s='Você escreveu “'+eu.dica+'”. '+(c.falta?(c.falta===1?'Falta 1 pessoa.':'Faltam '+c.falta+' pessoas.'):'Conversem e abram a votação.');}
+    else if(eu.dica){t='Dica enviada';s='Você escreveu “'+eu.dica+'”. '+(c.falta?(c.falta===1?'Falta 1 pessoa.':'Faltam '+c.falta+' pessoas.'):'');}
     else{
       t=est.final?'Duelo final':'Escreva uma dica';s='Categoria: '+est.categoria+'. Dê uma pista sem entregar a palavra.';
-      a='<form novalidate><div><label class="rot" for="dica">Sua dica, até 20 letras</label><input class="campo" id="dica" maxlength="20" autocomplete="off"></div><button class="bt">Enviar dica</button></form>';
+      a='<form novalidate><div><label class="rot" for="dica">Sua dica, até 20 letras</label><input class="campo" id="dica" maxlength="20" autocomplete="off"></div><span class="envia"><button class="bt">Enviar dica</button>'+chave('Enviar dica')+'</span></form>';
     }
   }else if(f==='votacao'){
     if(eu.participa){t='Quem é o impostor?';s=meu?'Seu voto: '+meu.nome+'. Dá para trocar até o último voto.':'Toque na foto para votar.';a=cartoes(alvos,{tocar:true,dica:true});}
@@ -509,7 +534,7 @@ function pintaTV(){
   if(f==='espera'){
     h='<h1>Jogo do Impostor</h1><p>Aponte a câmera do celular para o quadrado e tire uma selfie para entrar.</p>'+
       '<div class="qr"><div class="img">'+qr(url)+'</div><div><p>Código</p><div class="placa cod">'+esc(est.codigo)+'</div></div></div>'+
-      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p>'+(est.partida?'':'<p>Cada voto certo vale 1 ponto. Vencer como impostor vale 3.</p>');
+      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p>'+(est.partida?'':'<p>Cada voto certo vale 1 ponto. O impostor ganha 3 a cada votação em que escapa.</p>');
   }else if(f==='dicas'){
     h='<h1>'+(est.final?'Duelo final':'Escrevam uma dica')+'</h1><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+
       '<p>'+(est.final?'Sobraram dois, e um deles é o impostor. As dicas aparecem juntas na votação.':'O impostor só sabe a categoria. Olhos nas dicas.')+'</p>'+conta;
@@ -519,7 +544,7 @@ function pintaTV(){
     h='<h1>O grupo errou</h1><p>O impostor vai tirar alguém do jogo. Todo mundo toca em uma pessoa no celular, para ninguém saber quem escolheu.</p>'+conta;
   }else if(f==='anuncio'){
     var x=acha(est.eliminado);
-    h=(x?'<div class="retrato cinza"'+fotoCss(x.id)+'></div>':'')+'<h1>'+esc(x?x.nome:'Alguém')+' saiu</h1><p>Não era o impostor. '+(js.filter(function(j){return j.vivo;}).length===2?'Agora é o duelo final.':'O impostor continua entre vocês.')+'</p>';
+    h=(x?'<div class="retrato cinza"'+fotoCss(x.id)+'></div>':'')+'<h1>'+esc(x?x.nome:'Alguém')+' saiu</h1><p>Não era o impostor. '+(js.filter(function(j){return j.vivo;}).length===2?'Agora é o duelo final.':'O impostor continua entre vocês.')+' A próxima rodada começa sozinha.</p>';
   }else{
     var i=js.filter(function(j){return j.impostor;})[0];
     h=(i?'<div class="retrato"'+fotoCss(i.id)+'></div>':'')+'<h1>'+(est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu')+'</h1><p>'+(i?esc(i.nome)+' era o impostor. ':'')+'A palavra era <b>'+esc(est.palavra)+'</b>.</p>';
