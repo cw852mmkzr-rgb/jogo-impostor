@@ -37,7 +37,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cel{max-width:480px;margin:0 auto;min-height:100vh;padding:20px 20px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
 .cel h1{font-size:42px}
 .cel h2{font-size:30px}
-.topo{display:flex;justify-content:space-between;align-items:center;font-weight:700;min-height:44px}
+.topo{position:sticky;top:0;z-index:2;background:var(--fundo);display:flex;justify-content:space-between;align-items:center;font-weight:700;min-height:44px}
 .topo button{background:none;border:0;padding:10px 0 10px 16px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 .bt{display:block;width:100%;min-height:60px;padding:14px 20px;border:0;border-radius:6px;background:var(--botao);color:var(--botao-tinta);font-size:20px;font-weight:700;text-align:center}
 .bt:active{transform:translateY(1px)}
@@ -75,9 +75,17 @@ form{display:flex;flex-direction:column;gap:18px}
 .pes.sel .foto{box-shadow:0 0 0 5px var(--fundo),0 0 0 10px var(--botao)}
 .pes.sel b{color:var(--botao);text-decoration:underline;text-underline-offset:3px}
 .pes .tirar{position:absolute;top:0;right:0;width:44px;height:44px;border:0;border-radius:0 6px 0 6px;background:#1b1420;color:#fff;font-size:24px;line-height:1}
-.dono{margin-top:auto;padding-top:18px;border-top:2px solid var(--linha);display:flex;flex-direction:column;gap:10px}
+.dono{padding-top:18px;border-top:2px solid var(--linha);display:flex;flex-direction:column;gap:10px}
 .rede{position:fixed;left:0;right:0;top:0;z-index:9;padding:8px 16px;background:#1b1420;color:#fff;text-align:center;font-weight:600}
 .fora .foto{filter:grayscale(1);opacity:.55}
+
+/* ---------- tempo ---------- */
+.tempo{display:flex;align-items:center;gap:12px;font-family:Anton,Impact,sans-serif;font-size:30px;line-height:1}
+.tempo .num{flex:none;min-width:1.2em;text-align:center}
+.tempo .barra{flex:1;height:.34em;border-radius:4px;background:var(--linha);overflow:hidden}
+.tempo .barra span{display:block;height:100%;background:var(--botao);transform-origin:left}
+.tempo.pouco .num{background:var(--botao);color:var(--botao-tinta);border-radius:4px;padding:.12em .1em}
+.topo .tempo{flex:1;margin:0 16px}
 
 /* ---------- placar ---------- */
 .placar{list-style:none;margin:0;padding:0;--lin:64px}
@@ -89,14 +97,21 @@ form{display:flex;flex-direction:column;gap:18px}
 .lin b{font-size:calc(var(--lin)*.31)}
 .lin i{font-style:normal;font-size:calc(var(--lin)*.24);color:var(--fraca)}
 .lin .mais{flex:none;padding:calc(var(--lin)*.05) calc(var(--lin)*.13);border-radius:4px;background:var(--botao);color:var(--botao-tinta);font-weight:700;font-size:calc(var(--lin)*.28)}
+.placar.curto{--lin:50px}
+.placar.curto i,.placar.curto .mais{display:none}
 .lin .pts{flex:none;min-width:calc(var(--lin)*.6);text-align:right;font-family:Anton,Impact,sans-serif;font-size:calc(var(--lin)*.56)}
 
 /* ---------- TV ---------- */
-.tv{height:100vh;display:flex;padding:4vh 3vw;gap:3vw;overflow:hidden}
+.tv{height:100vh;display:flex;flex-direction:column;padding:4vh 3vw 3vh;gap:2vh;overflow:hidden}
+.meio{flex:1;min-height:0;display:flex;gap:3vw}
 .lado{flex:none;width:36vw;display:flex;flex-direction:column;gap:2.6vh;min-height:0}
 .lado h1{font-size:10.5vh}
 .lado p{font-size:3.3vh;line-height:1.35}
-.lado .cat{font-size:11vh}
+.lado .cat{font-size:10vh}
+.lado .tempo{font-size:9vh;gap:1.6vw}
+.lado .espera h1{font-size:9vh}
+.lado .espera .img{width:28vh;height:28vh}
+.lado .bloco{gap:2.4vh}
 .lado .conta{font-family:Anton,Impact,sans-serif;font-size:5vh}
 .lado .rodape{margin-top:auto;display:flex;align-items:center;gap:1.6vw;font-size:2.6vh;font-weight:700}
 .lado .rodape button{background:none;border:0;padding:1vh 0;font-weight:600;text-decoration:underline;text-underline-offset:.5vh}
@@ -115,6 +130,11 @@ form{display:flex;flex-direction:column;gap:18px}
 .grade .pes i{height:calc(var(--lado)*.24);line-height:calc(var(--lado)*.22);font-size:calc(var(--lado)*.095);white-space:nowrap;overflow:hidden}
 .grade .pes i.dica{font-family:Anton,Impact,sans-serif;color:var(--tinta)}
 .grade .pes.alvo .foto{box-shadow:0 0 0 .8vh var(--botao)}
+.faixa{flex:none;display:flex;align-items:baseline;gap:1.6vw;padding-top:1.6vh;border-top:.3vh solid var(--linha)}
+.faixa h2{flex:none;font-size:3.6vh}
+.faixa ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;column-gap:1.8vw;max-height:8.4vh;overflow:hidden}
+.faixa li{font-size:2.7vh;line-height:4.2vh;font-weight:600;white-space:nowrap}
+.faixa li b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:3.3vh;margin-left:.3em}
 .grade .tabela{width:100%}
 .grade .tabela h2{font-size:7vh;height:10vh}
 .grade .placar{display:flex;flex-direction:column;flex-wrap:wrap;height:calc(var(--lin)*var(--linhas) + 2px)}
@@ -122,7 +142,7 @@ form{display:flex;flex-direction:column;gap:18px}
 .grade .placar.duas .lin{width:48%;margin-right:4%}
 .grade .pes .pt{position:absolute;top:0;right:0;min-width:calc(var(--lado)*.24);height:calc(var(--lado)*.24);padding:0 calc(var(--lado)*.05);border-radius:0 .8vh 0 .8vh;background:#1b1420;color:#ffc629;font-family:Anton,Impact,sans-serif;font-size:calc(var(--lado)*.14);line-height:calc(var(--lado)*.24);text-align:center}
 .vazio{font-size:3.6vh;max-width:22em;text-align:center}
-@media (max-aspect-ratio:1/1){.tv{flex-direction:column}.lado{width:auto}.lado h1{font-size:7vh}.lado .cat{font-size:7vh}.qr .img,.retrato{width:22vh;height:22vh}.lado .rodape{margin-top:0}.qr .cod{font-size:8vh}}
+@media (max-aspect-ratio:1/1){.meio{flex-direction:column}.lado{width:auto}.lado h1{font-size:7vh}.lado .cat{font-size:7vh}.qr .img,.retrato{width:22vh;height:22vh}.lado .rodape{margin-top:0}.qr .cod{font-size:8vh}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -175,6 +195,7 @@ function ciclo(){
     if(g!==ger)return;
     falhas=0;rede.hidden=true;
     est=modo==='tv'?d:d.sala;
+    if(est.resta!=null)prazo=agora()+est.resta*1000;
     if(modo==='cel'){est.eu=d.eu;est.minha=d.palavra;}
     buscaFotos();pinta();
   }).catch(function(e){
@@ -200,6 +221,41 @@ function pinta(){
   if(modo==='tv')pintaTV();else pintaCel();
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&modo){acordado();ciclo();}});
+
+// ---------- tempo para responder ----------
+var LIMITE=20, FOLGA=2, prazo=0, avisado='', enviado='';
+function agora(){return window.performance?performance.now():Date.now();}
+function etapa(){return est.partida+'.'+est.rodada+est.fase;}
+setInterval(function(){
+  var el=q('#tempo');if(!el||!est)return;
+  if(est.resta==null){el.hidden=true;return;}
+  var falta=(prazo-agora())/1000, seg=Math.max(0,Math.min(LIMITE,falta-FOLGA)), e=etapa();
+  el.hidden=false;el.className='tempo'+(seg<=5?' pouco':'');
+  poe(el.firstChild,String(Math.ceil(seg)));
+  el.lastChild.firstChild.style.transform='scaleX('+(seg/LIMITE)+')';
+  // Acabou o tempo: o que já estava escrito vai assim mesmo.
+  if(seg<=0&&modo==='cel'&&enviado!==e){
+    enviado=e;var d=q('#dica');
+    if(d&&d.value.trim())faz('imp_dica',{p_dica:d.value.trim()});
+  }
+  // Depois da folga, avisa o banco. A TV vai primeiro; os celulares cobrem.
+  if(falta<=(modo==='tv'?0:-.8)&&avisado!==e){
+    avisado=e;
+    rpc('imp_tempo',{p_token:token}).then(function(){if(modo)ciclo();}).catch(function(){avisado='';});
+  }
+},200);
+var RELOGIO='<div class="tempo" id="tempo" role="timer" aria-label="Tempo para responder" hidden><span class="num"></span><span class="barra"><span></span></span></div>';
+
+// ---------- versão nova: troca a página sozinha entre uma partida e outra ----------
+var VERSAO='2026-12-30a';
+setInterval(function(){
+  if(document.hidden||(est&&est.fase!=='espera'&&est.fase!=='fim')||q('form'))return;
+  fetch('versao.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){
+    v=v.trim();if(!v||v===VERSAO||v.length>20)return;
+    try{if(sessionStorage.imp_v===v)return;sessionStorage.imp_v=v;}catch(e){return;}
+    location.reload();
+  }).catch(function(){});
+},45000);
 
 // ---------- tela inicial ----------
 function para(){fechaCamera();modo='';est=null;ger++;clearTimeout(timer);rede.hidden=true;}
@@ -313,9 +369,9 @@ function reduz(arq){
 // ---------- celular: a partida ----------
 function abreCel(t){
   modo='cel';token=t;est=null;acordado();
-  app.innerHTML='<div class="cel"><div class="topo"><span id="sala"></span><button id="sair">Sair</button></div>'+
+  app.innerHTML='<div class="cel"><div class="topo"><span id="sala"></span>'+RELOGIO+'<button id="sair">Sair</button></div>'+
     '<div class="bloco" id="tit" aria-live="polite"><h2>Entrando…</h2></div><button class="segredo" id="seg" type="button" hidden></button>'+
-    '<div id="acao"></div><p class="erro" role="alert" id="err" hidden></p><div class="dono" id="dono" hidden></div></div>';
+    '<div id="acao"></div><p class="erro" role="alert" id="err" hidden></p><div class="dono" id="dono" hidden></div><div class="bloco" id="geral"></div></div>';
   q('#sair').onclick=function(){
     if(!confirm('Sair da sala?'))return;
     rpc('imp_sair',{p_token:token}).catch(function(){}).then(function(){guarda('imp_cel','');inicio();});
@@ -364,7 +420,7 @@ function avanca(){
 }
 function cartoes(lista,opc){
   return '<div class="gente'+(lista.length<5?' poucos':'')+'">'+lista.map(function(j){
-    var dentro='<span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b>'+(opc.dica&&j.dica?'<i>'+esc(j.dica)+'</i>':'')+(opc.dono&&j.dono?'<i>Comanda o jogo</i>':'');
+    var dentro='<span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b>'+(opc.dica?'<i>'+esc(j.dica||'Sem dica')+'</i>':'')+(opc.dono&&j.dono?'<i>Comanda o jogo</i>':'');
     if(opc.tocar)return '<button type="button" class="pes'+(est.eu.voto===j.id?' sel':'')+'" aria-pressed="'+(est.eu.voto===j.id)+'" data-tocar="'+j.id+'">'+dentro+'</button>';
     return '<div class="pes">'+dentro+(opc.tirar&&j.id!==est.eu.id?'<button type="button" class="tirar" data-tirar="'+j.id+'" aria-label="Tirar '+esc(j.nome)+'">×</button>':'')+'</div>';
   }).join('')+'</div>';
@@ -392,7 +448,6 @@ function pintaCel(){
     var imp=est.jogadores.filter(function(j){return j.impostor;})[0];
     t=est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu';
     s=(imp?(imp.id===eu.id?'Você era o impostor.':imp.nome+' era o impostor.'):'')+' A palavra era '+est.palavra+'.';
-    a='<div class="bloco"><h2>Placar</h2><ol class="placar">'+linhas()+'</ol></div>';
     bt='Jogar de novo';trava=n<3;
   }else if(!eu.jogando){
     t='Você entra na próxima';s='A partida já começou. Acompanhe pela TV.';
@@ -430,12 +485,14 @@ function pintaCel(){
   var d=q('#dono');d.hidden=!eu.dono;
   var resta=f==='dicas'||f==='votacao'||f==='eliminacao'?'<p>'+c.ok+' de '+c.total+(f==='dicas'?' escreveram':f==='votacao'?' votaram':' tocaram')+'</p>':'';
   poe(d,resta+'<button class="bt"'+(trava?' disabled':'')+'>'+bt+'</button>');
+  // Placar geral: sempre no fim da tela; depois da partida, com o que cada um ganhou.
+  poe(q('#geral'),est.partida||f==='fim'?'<h2>Placar geral</h2><ol class="placar'+(f==='fim'?'':' curto')+'">'+linhas()+'</ol>':'');
 }
 
 // ---------- TV ----------
 function abreTV(t){
   modo='tv';token=t;est=null;acordado();
-  app.innerHTML='<div class="tv"><section class="lado"><div class="bloco" id="painel" style="gap:2.6vh"></div><div class="rodape"><span id="pe"></span><button id="cheia">Tela cheia</button><button id="nova">Nova sala</button></div></section><section class="grade" id="grade"></section></div>';
+  app.innerHTML='<div class="tv"><div class="meio"><section class="lado"><div class="bloco" id="painel"></div>'+RELOGIO+'<div class="rodape"><span id="pe"></span><button id="cheia">Tela cheia</button><button id="nova">Nova sala</button></div></section><section class="grade" id="grade"></section></div><div class="faixa" id="geral" hidden></div></div>';
   q('#cheia').onclick=function(){
     var d=document,e=d.documentElement;
     if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);
@@ -452,12 +509,12 @@ function pintaTV(){
   if(f==='espera'){
     h='<h1>Jogo do Impostor</h1><p>Aponte a câmera do celular para o quadrado e tire uma selfie para entrar.</p>'+
       '<div class="qr"><div class="img">'+qr(url)+'</div><div><p>Código</p><div class="placa cod">'+esc(est.codigo)+'</div></div></div>'+
-      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p><p>Cada voto certo vale 1 ponto. Vencer como impostor vale 3.</p>';
+      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p>'+(est.partida?'':'<p>Cada voto certo vale 1 ponto. Vencer como impostor vale 3.</p>');
   }else if(f==='dicas'){
     h='<h1>'+(est.final?'Duelo final':'Escrevam uma dica')+'</h1><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+
       '<p>'+(est.final?'Sobraram dois, e um deles é o impostor. As dicas aparecem juntas na votação.':'O impostor só sabe a categoria. Olhos nas dicas.')+'</p>'+conta;
   }else if(f==='votacao'){
-    h='<h1>Quem é o impostor?</h1><p>'+(est.final?'Quem já saiu decide agora, pelo celular.':'Conversem e votem pelo celular.')+'</p><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+conta;
+    h='<h1>Quem é o impostor?</h1><p>'+(est.final?'Quem já saiu decide agora, pelo celular.':'Votem pelo celular antes do tempo acabar.')+'</p><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+conta;
   }else if(f==='eliminacao'){
     h='<h1>O grupo errou</h1><p>O impostor vai tirar alguém do jogo. Todo mundo toca em uma pessoa no celular, para ninguém saber quem escolheu.</p>'+conta;
   }else if(f==='anuncio'){
@@ -467,16 +524,20 @@ function pintaTV(){
     var i=js.filter(function(j){return j.impostor;})[0];
     h=(i?'<div class="retrato"'+fotoCss(i.id)+'></div>':'')+'<h1>'+(est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu')+'</h1><p>'+(i?esc(i.nome)+' era o impostor. ':'')+'A palavra era <b>'+esc(est.palavra)+'</b>.</p>';
   }
+  q('#painel').className='bloco '+f;
   poe(q('#painel'),h);
+  // Placar geral: faixa embaixo em todas as etapas; no fim vira a tabela grande.
+  var fx=q('#geral');fx.hidden=!est.partida||f==='fim'||!n;
+  poe(fx,'<h2>Placar geral</h2><ol>'+js.slice().sort(function(a,b){return b.pontos-a.pontos;}).map(function(j){return '<li>'+esc(j.nome)+'<b>'+j.pontos+'</b></li>';}).join('')+'</ol>');
   poe(q('#pe'),f==='espera'?'':'Sala <span class="cod">'+esc(est.codigo)+'</span>');
   var g=q('#grade'), lado=tamanho(g,n);
   g.style.setProperty('--lado',lado+'px');
   if(f==='fim'){
     var duas=n>8, qtd=duas?Math.ceil(n/2):n, lin=Math.floor(Math.min(innerHeight*.13,(g.clientHeight-innerHeight*.11)/qtd));
-    poe(g,'<div class="tabela"><h2>Placar</h2><ol class="placar'+(duas?' duas':'')+'" style="--lin:'+lin+'px;--linhas:'+qtd+'">'+linhas()+'</ol></div>');
+    poe(g,'<div class="tabela"><h2>Placar geral</h2><ol class="placar'+(duas?' duas':'')+'" style="--lin:'+lin+'px;--linhas:'+qtd+'">'+linhas()+'</ol></div>');
     return;
   }
-  var valendo=js.some(function(j){return j.pontos>0;});
+  var valendo=est.partida>0;
   poe(g,n?js.map(function(j){
     var txt='',dica=false,cl='';
     if(f==='espera')txt=j.dono?'Comanda o jogo':'';
@@ -484,6 +545,7 @@ function pintaTV(){
     else if(!j.vivo)txt=est.final&&f==='votacao'?(j.tocou?'Votou':'Votando…'):'Fora';
     else if(j.dica&&f!=='anuncio'){txt=j.dica;dica=true;}
     else if(f==='dicas')txt=j.escreveu?'Escreveu':'Pensando…';
+    else if(f==='votacao')txt='Sem dica';
     if((f==='votacao'||f==='eliminacao')&&j.tocou&&j.vivo)cl+=' alvo';
     if(f!=='espera'&&!j.vivo)cl+=' fora';
     var tam=dica?' style="font-size:'+Math.round(Math.min(lado*.19,lado/(txt.length*.5)))+'px"':'';
