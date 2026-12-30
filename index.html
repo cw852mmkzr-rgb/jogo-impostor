@@ -77,8 +77,19 @@ form{display:flex;flex-direction:column;gap:18px}
 .pes .tirar{position:absolute;top:0;right:0;width:44px;height:44px;border:0;border-radius:0 6px 0 6px;background:#1b1420;color:#fff;font-size:24px;line-height:1}
 .dono{margin-top:auto;padding-top:18px;border-top:2px solid var(--linha);display:flex;flex-direction:column;gap:10px}
 .rede{position:fixed;left:0;right:0;top:0;z-index:9;padding:8px 16px;background:#1b1420;color:#fff;text-align:center;font-weight:600}
-.heroi{display:block;width:100%;max-width:260px}
 .fora .foto{filter:grayscale(1);opacity:.55}
+
+/* ---------- placar ---------- */
+.placar{list-style:none;margin:0;padding:0;--lin:64px}
+.lin{display:flex;align-items:center;gap:calc(var(--lin)*.18);height:var(--lin);border-top:2px solid var(--linha);line-height:1.15}
+.lin .pos{flex:none;width:calc(var(--lin)*.5);font-family:Anton,Impact,sans-serif;font-size:calc(var(--lin)*.36);color:var(--fraca)}
+.lin .foto{flex:none;width:calc(var(--lin)*.78);height:calc(var(--lin)*.78);padding:0}
+.lin .quem{flex:1;min-width:0}
+.lin b,.lin i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lin b{font-size:calc(var(--lin)*.31)}
+.lin i{font-style:normal;font-size:calc(var(--lin)*.24);color:var(--fraca)}
+.lin .mais{flex:none;padding:calc(var(--lin)*.05) calc(var(--lin)*.13);border-radius:4px;background:var(--botao);color:var(--botao-tinta);font-weight:700;font-size:calc(var(--lin)*.28)}
+.lin .pts{flex:none;min-width:calc(var(--lin)*.6);text-align:right;font-family:Anton,Impact,sans-serif;font-size:calc(var(--lin)*.56)}
 
 /* ---------- TV ---------- */
 .tv{height:100vh;display:flex;padding:4vh 3vw;gap:3vw;overflow:hidden}
@@ -104,6 +115,12 @@ form{display:flex;flex-direction:column;gap:18px}
 .grade .pes i{height:calc(var(--lado)*.24);line-height:calc(var(--lado)*.22);font-size:calc(var(--lado)*.095);white-space:nowrap;overflow:hidden}
 .grade .pes i.dica{font-family:Anton,Impact,sans-serif;color:var(--tinta)}
 .grade .pes.alvo .foto{box-shadow:0 0 0 .8vh var(--botao)}
+.grade .tabela{width:100%}
+.grade .tabela h2{font-size:7vh;height:10vh}
+.grade .placar{display:flex;flex-direction:column;flex-wrap:wrap;height:calc(var(--lin)*var(--linhas) + 2px)}
+.grade .placar .lin{width:100%}
+.grade .placar.duas .lin{width:48%;margin-right:4%}
+.grade .pes .pt{position:absolute;top:0;right:0;min-width:calc(var(--lado)*.24);height:calc(var(--lado)*.24);padding:0 calc(var(--lado)*.05);border-radius:0 .8vh 0 .8vh;background:#1b1420;color:#ffc629;font-family:Anton,Impact,sans-serif;font-size:calc(var(--lado)*.14);line-height:calc(var(--lado)*.24);text-align:center}
 .vazio{font-size:3.6vh;max-width:22em;text-align:center}
 @media (max-aspect-ratio:1/1){.tv{flex-direction:column}.lado{width:auto}.lado h1{font-size:7vh}.lado .cat{font-size:7vh}.qr .img,.retrato{width:22vh;height:22vh}.lado .rodape{margin-top:0}.qr .cod{font-size:8vh}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -352,6 +369,16 @@ function cartoes(lista,opc){
     return '<div class="pes">'+dentro+(opc.tirar&&j.id!==est.eu.id?'<button type="button" class="tirar" data-tirar="'+j.id+'" aria-label="Tirar '+esc(j.nome)+'">×</button>':'')+'</div>';
   }).join('')+'</div>';
 }
+// Do maior para o menor; empate divide a mesma posição.
+function linhas(){
+  return est.jogadores.slice().sort(function(a,b){return b.pontos-a.pontos;}).map(function(j){
+    var pos=1+est.jogadores.filter(function(o){return o.pontos>j.pontos;}).length, v=j.voto&&acha(j.voto);
+    var sub=!j.jogando?'Entra na próxima':j.impostor?'Era o impostor'
+      :j.ganhou?(j.ganhou===1?'Acertou 1 voto':'Acertou '+j.ganhou+' votos'):v?'Votou em '+v.nome:'Sem acertos';
+    return '<li class="lin"><span class="pos">'+pos+'</span><span class="foto"'+fotoCss(j.id)+'></span><span class="quem"><b>'+esc(est.eu&&est.eu.id===j.id?'Você':j.nome)+'</b><i>'+esc(sub)+'</i></span>'+
+      (j.ganhou?'<span class="mais">+'+j.ganhou+'</span>':'')+'<span class="pts">'+j.pontos+'</span></li>';
+  }).join('');
+}
 function pintaCel(){
   var eu=est.eu,f=est.fase,n=est.jogadores.length,t='',s='',a='',bt='',trava=false,c=contagem();
   var dono=est.jogadores.filter(function(j){return j.dono;})[0], nomeDono=dono?dono.nome:'';
@@ -365,7 +392,7 @@ function pintaCel(){
     var imp=est.jogadores.filter(function(j){return j.impostor;})[0];
     t=est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu';
     s=(imp?(imp.id===eu.id?'Você era o impostor.':imp.nome+' era o impostor.'):'')+' A palavra era '+est.palavra+'.';
-    a=imp?'<span class="heroi"><span class="foto"'+fotoCss(imp.id)+'></span></span>':'';
+    a='<div class="bloco"><h2>Placar</h2><ol class="placar">'+linhas()+'</ol></div>';
     bt='Jogar de novo';trava=n<3;
   }else if(!eu.jogando){
     t='Você entra na próxima';s='A partida já começou. Acompanhe pela TV.';
@@ -425,7 +452,7 @@ function pintaTV(){
   if(f==='espera'){
     h='<h1>Jogo do Impostor</h1><p>Aponte a câmera do celular para o quadrado e tire uma selfie para entrar.</p>'+
       '<div class="qr"><div class="img">'+qr(url)+'</div><div><p>Código</p><div class="placa cod">'+esc(est.codigo)+'</div></div></div>'+
-      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p>';
+      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p><p>Cada voto certo vale 1 ponto. Vencer como impostor vale 3.</p>';
   }else if(f==='dicas'){
     h='<h1>'+(est.final?'Duelo final':'Escrevam uma dica')+'</h1><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+
       '<p>'+(est.final?'Sobraram dois, e um deles é o impostor. As dicas aparecem juntas na votação.':'O impostor só sabe a categoria. Olhos nas dicas.')+'</p>'+conta;
@@ -444,18 +471,23 @@ function pintaTV(){
   poe(q('#pe'),f==='espera'?'':'Sala <span class="cod">'+esc(est.codigo)+'</span>');
   var g=q('#grade'), lado=tamanho(g,n);
   g.style.setProperty('--lado',lado+'px');
+  if(f==='fim'){
+    var duas=n>8, qtd=duas?Math.ceil(n/2):n, lin=Math.floor(Math.min(innerHeight*.13,(g.clientHeight-innerHeight*.11)/qtd));
+    poe(g,'<div class="tabela"><h2>Placar</h2><ol class="placar'+(duas?' duas':'')+'" style="--lin:'+lin+'px;--linhas:'+qtd+'">'+linhas()+'</ol></div>');
+    return;
+  }
+  var valendo=js.some(function(j){return j.pontos>0;});
   poe(g,n?js.map(function(j){
     var txt='',dica=false,cl='';
     if(f==='espera')txt=j.dono?'Comanda o jogo':'';
     else if(!j.jogando)txt='Entra na próxima';
-    else if(f==='fim'){var v=j.voto&&acha(j.voto);txt=j.impostor?'Impostor':v?'Votou em '+v.nome:'';}
     else if(!j.vivo)txt=est.final&&f==='votacao'?(j.tocou?'Votou':'Votando…'):'Fora';
     else if(j.dica&&f!=='anuncio'){txt=j.dica;dica=true;}
     else if(f==='dicas')txt=j.escreveu?'Escreveu':'Pensando…';
-    if(f==='fim'?j.impostor:(f==='votacao'||f==='eliminacao')&&j.tocou&&j.vivo)cl+=' alvo';
-    if(f!=='espera'&&f!=='fim'&&!j.vivo)cl+=' fora';
+    if((f==='votacao'||f==='eliminacao')&&j.tocou&&j.vivo)cl+=' alvo';
+    if(f!=='espera'&&!j.vivo)cl+=' fora';
     var tam=dica?' style="font-size:'+Math.round(Math.min(lado*.19,lado/(txt.length*.5)))+'px"':'';
-    return '<div class="pes'+cl+'"><span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b><i class="'+(dica?'dica':'')+'"'+tam+'>'+esc(txt)+'</i></div>';
+    return '<div class="pes'+cl+'"><span class="foto"'+fotoCss(j.id)+'></span>'+(valendo?'<span class="pt" aria-label="'+plural(j.pontos,'ponto','pontos')+'">'+j.pontos+'</span>':'')+'<b>'+esc(j.nome)+'</b><i class="'+(dica?'dica':'')+'"'+tam+'>'+esc(txt)+'</i></div>';
   }).join(''):'<p class="vazio">Quem entrar aparece aqui. A primeira pessoa comanda o jogo.</p>');
 }
 // Maior tamanho de foto em que todo mundo cabe na tela.
