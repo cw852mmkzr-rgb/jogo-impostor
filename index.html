@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffc629">
+<meta property="og:title" content="Jogo do Impostor">
+<meta property="og:description" content="Abra na TV e entre pelo celular.">
+<title>Jogo do Impostor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffc629'/%3E%3Cpath d='M4 11h24v5a6 6 0 0 1-11 3h-2a6 6 0 0 1-11-3z' fill='%231b1420'/%3E%3Ccircle cx='10' cy='15' r='2' fill='%23ffc629'/%3E%3Ccircle cx='22' cy='15' r='2' fill='%23ffc629'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Cada fase pinta a tela inteira de uma cor, igual na TV e nos celulares:
+   de longe todo mundo sabe em que momento o jogo está. */
+:root{--fundo:#ffc629;--tinta:#1b1420;--fraca:#4d3a10;--botao:#1b1420;--botao-tinta:#fff;--campo:#fff;--campo-tinta:#1b1420;--linha:rgba(27,20,32,.28)}
+body[data-cor=dicas]{--fundo:#1d56d8;--tinta:#fff;--fraca:#dbe6ff;--botao:#ffc629;--botao-tinta:#1b1420;--linha:rgba(255,255,255,.35)}
+body[data-cor=votacao]{--fundo:#cf241d;--tinta:#fff;--fraca:#ffe1df;--botao:#ffc629;--botao-tinta:#1b1420;--linha:rgba(255,255,255,.38)}
+body[data-cor=eliminacao],body[data-cor=anuncio]{--fundo:#33204a;--tinta:#fff;--fraca:#d9cde8;--botao:#ffc629;--botao-tinta:#1b1420;--linha:rgba(255,255,255,.3)}
+body[data-cor=grupo]{--fundo:#0a7040;--tinta:#fff;--fraca:#d5f2e2;--botao:#ffc629;--botao-tinta:#1b1420;--linha:rgba(255,255,255,.35)}
+body[data-cor=impostor]{--fundo:#1b1420;--tinta:#ffc629;--fraca:#e9d9ab;--botao:#ffc629;--botao-tinta:#1b1420;--linha:rgba(255,198,41,.4)}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--fundo);color:var(--tinta);font:500 18px/1.4 Barlow,system-ui,sans-serif}
+h1,h2,.placa{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;letter-spacing:.005em;overflow-wrap:anywhere}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:4px solid var(--tinta);outline-offset:3px}
+[hidden]{display:none!important}
+.fraco{color:var(--fraca)}
+.oculto{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+
+/* ---------- celular ---------- */
+.cel{max-width:480px;margin:0 auto;min-height:100vh;padding:20px 20px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
+.cel h1{font-size:42px}
+.cel h2{font-size:30px}
+.topo{display:flex;justify-content:space-between;align-items:center;font-weight:700;min-height:44px}
+.topo button{background:none;border:0;padding:10px 0 10px 16px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.bt{display:block;width:100%;min-height:60px;padding:14px 20px;border:0;border-radius:6px;background:var(--botao);color:var(--botao-tinta);font-size:20px;font-weight:700;text-align:center}
+.bt:active{transform:translateY(1px)}
+.bt:disabled{opacity:.45;cursor:default}
+.bt.leve{background:none;color:var(--tinta);border:2px solid var(--tinta)}
+label.rot{display:block;font-weight:700;margin-bottom:6px}
+.campo{width:100%;height:58px;padding:0 16px;border:0;border-radius:6px;background:var(--campo);color:var(--campo-tinta);font-size:22px;font-weight:600}
+.campo.cod{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:34px;letter-spacing:.18em;text-transform:uppercase}
+form{display:flex;flex-direction:column;gap:18px}
+.rodape span:empty{display:none}
+.selfie{display:flex;align-items:center;gap:16px;cursor:pointer}
+.selfie .quadro{flex:none;width:112px;height:112px;border-radius:6px;background:var(--campo) center/cover;color:var(--campo-tinta);display:flex;align-items:center;justify-content:center}
+.selfie .quadro svg{width:46px;height:46px}
+.selfie b{display:block;font-size:20px;text-decoration:underline;text-underline-offset:4px}
+.oculto:focus-visible + .selfie{outline:4px solid var(--tinta);outline-offset:3px}
+.erro{background:#1b1420;color:#fff;padding:12px 16px;border-radius:6px;font-weight:600}
+.bloco{display:flex;flex-direction:column;gap:14px}
+
+.segredo{width:100%;min-height:148px;padding:18px;border:0;border-radius:6px;background:var(--campo);color:var(--campo-tinta);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.segredo .placa{font-size:34px}
+.segredo span{font-weight:600;pointer-events:none}
+
+.gente{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gente.poucos{grid-template-columns:repeat(2,1fr)}
+.pes{position:relative;display:block;align-self:start;width:100%;padding:0;border:0;background:none;text-align:left;min-width:0}
+.foto{display:block;width:100%;padding-top:100%;border-radius:6px;background:rgba(127,127,127,.35) center/cover}
+.pes b{display:block;margin-top:6px;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.pes i{display:block;font-style:normal;font-size:16px;line-height:1.25;color:var(--fraca);overflow-wrap:anywhere}
+.pes.sel .foto{box-shadow:0 0 0 5px var(--fundo),0 0 0 10px var(--botao)}
+.pes.sel b{color:var(--botao);text-decoration:underline;text-underline-offset:3px}
+.pes .tirar{position:absolute;top:0;right:0;width:44px;height:44px;border:0;border-radius:0 6px 0 6px;background:#1b1420;color:#fff;font-size:24px;line-height:1}
+.dono{margin-top:auto;padding-top:18px;border-top:2px solid var(--linha);display:flex;flex-direction:column;gap:10px}
+.rede{position:fixed;left:0;right:0;top:0;z-index:9;padding:8px 16px;background:#1b1420;color:#fff;text-align:center;font-weight:600}
+.heroi{display:block;width:100%;max-width:260px}
+.fora .foto{filter:grayscale(1);opacity:.55}
+
+/* ---------- TV ---------- */
+.tv{height:100vh;display:flex;padding:4vh 3vw;gap:3vw;overflow:hidden}
+.lado{flex:none;width:36vw;display:flex;flex-direction:column;gap:2.6vh;min-height:0}
+.lado h1{font-size:10.5vh}
+.lado p{font-size:3.3vh;line-height:1.35}
+.lado .cat{font-size:11vh}
+.lado .conta{font-family:Anton,Impact,sans-serif;font-size:5vh}
+.lado .rodape{margin-top:auto;display:flex;align-items:center;gap:1.6vw;font-size:2.6vh;font-weight:700}
+.lado .rodape button{background:none;border:0;padding:1vh 0;font-weight:600;text-decoration:underline;text-underline-offset:.5vh}
+.qr{display:flex;gap:2vw;align-items:center}
+.qr .img{flex:none;width:34vh;height:34vh;background:#fff;border-radius:.8vh}
+.qr svg{display:block;width:100%;height:100%}
+.cod{letter-spacing:.06em}
+.qr .cod{font-size:12vh}
+.retrato{width:38vh;height:38vh;border-radius:.8vh;background:rgba(127,127,127,.35) center/cover;flex:none;animation:surge .5s cubic-bezier(.2,.8,.2,1)}
+.retrato.cinza{filter:grayscale(1)}
+@keyframes surge{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.grade{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center}
+.grade .pes{flex:none;width:var(--lado);margin:calc(var(--lado)*.035)}
+.grade .foto{border-radius:.8vh}
+.grade .pes b{font-size:calc(var(--lado)*.105);margin-top:calc(var(--lado)*.03);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grade .pes i{height:calc(var(--lado)*.24);line-height:calc(var(--lado)*.22);font-size:calc(var(--lado)*.095);white-space:nowrap;overflow:hidden}
+.grade .pes i.dica{font-family:Anton,Impact,sans-serif;color:var(--tinta)}
+.grade .pes.alvo .foto{box-shadow:0 0 0 .8vh var(--botao)}
+.vazio{font-size:3.6vh;max-width:22em;text-align:center}
+@media (max-aspect-ratio:1/1){.tv{flex-direction:column}.lado{width:auto}.lado h1{font-size:7vh}.lado .cat{font-size:7vh}.qr .img,.retrato{width:22vh;height:22vh}.lado .rodape{margin-top:0}.qr .cod{font-size:8vh}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="rede" class="rede" role="status" hidden>Sem conexão. Tentando de novo…</div>
+<main id="app"></main>
+<noscript>Este jogo precisa de JavaScript ligado.</noscript>
+<script src="qrcode.js"></script>
+<script>
+(function(){
+'use strict';
+// A chave "publishable" pode ficar pública: ela só alcança as funções imp_* do jogo.
+var API='https://pbxdedltrnnsfihissuq.supabase.co/rest/v1/rpc/';
+var CHAVE='sb_publishable_GsGJt86tb_ieElxwsI53RA_dcoFLaZV';
+var app=document.getElementById('app'), rede=document.getElementById('rede');
+var modo='', token='', est=null, fotos={}, buscando={}, ger=0, timer=0, falhas=0, ocupado=false;
+
+// ---------- utilidades ----------
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
+function q(s){return app.querySelector(s);}
+function guarda(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}
+function le(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function plural(n,um,varios){return n+' '+(n===1?um:varios);}
+// Só mexe na tela quando o texto mudou: quem está digitando não perde o campo.
+function poe(el,html){if(el&&el._h!==html){el._h=html;el.innerHTML=html;}}
+function cor(c){
+  document.body.setAttribute('data-cor',c);
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--fundo').trim();
+}
+function rpc(nome,args){
+  var ctl=window.AbortController?new AbortController():null, t=ctl&&setTimeout(function(){ctl.abort();},9000);
+  return fetch(API+nome,{method:'POST',headers:{apikey:CHAVE,'Content-Type':'application/json'},body:JSON.stringify(args||{}),signal:ctl?ctl.signal:undefined})
+  .then(function(r){return r.text().then(function(txt){
+    clearTimeout(t);
+    var d=null;try{d=txt?JSON.parse(txt):null;}catch(e){}
+    if(r.ok)return d;
+    var e=new Error(d&&d.code==='P0001'?d.message:'Não deu certo. Tente de novo.');
+    e.jogo=!!(d&&d.code==='P0001');throw e;
+  });},function(){clearTimeout(t);throw new Error('Sem conexão. Confira a internet e tente de novo.');});
+}
+function acordado(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});}catch(e){}}
+function fotoCss(id){return fotos[id]?' style="background-image:url('+fotos[id]+')"':'';}
+function acha(id){return est.jogadores.filter(function(j){return j.id===id;})[0];}
+
+// ---------- ciclo: pergunta o estado ao banco de tempos em tempos ----------
+function ciclo(){
+  clearTimeout(timer);
+  var g=++ger;
+  rpc(modo==='tv'?'imp_tv':'imp_estado',modo==='tv'?{p_tv:token}:{p_token:token}).then(function(d){
+    if(g!==ger)return;
+    falhas=0;rede.hidden=true;
+    est=modo==='tv'?d:d.sala;
+    if(modo==='cel'){est.eu=d.eu;est.minha=d.palavra;}
+    buscaFotos();pinta();
+  }).catch(function(e){
+    if(g!==ger)return;
+    if(e.message==='SESSAO_INVALIDA'){
+      guarda(modo==='tv'?'imp_tv':'imp_cel','');
+      inicio(modo==='tv'?'Essa sala já terminou. Crie outra.':'Você não está mais nessa sala.');return;
+    }
+    if(++falhas>1)rede.hidden=false;
+  }).then(function(){if(g===ger&&modo)timer=setTimeout(ciclo,document.hidden?6000:1500);});
+}
+function buscaFotos(){
+  var falta=est.jogadores.map(function(j){return j.id;}).filter(function(id){return !fotos[id]&&!buscando[id];});
+  if(!falta.length)return;
+  falta.forEach(function(id){buscando[id]=1;});
+  rpc('imp_fotos',{p_token:token,p_ids:falta}).then(function(d){
+    for(var k in d)fotos[k]=d[k];
+    if(est)pinta();
+  }).catch(function(){}).then(function(){falta.forEach(function(id){delete buscando[id];});});
+}
+function pinta(){
+  cor(est.fase==='fim'?est.vencedor:est.fase);
+  if(modo==='tv')pintaTV();else pintaCel();
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&modo){acordado();ciclo();}});
+
+// ---------- tela inicial ----------
+function para(){modo='';est=null;ger++;clearTimeout(timer);rede.hidden=true;}
+function inicio(aviso){
+  para();cor('espera');
+  app.innerHTML='<div class="cel">'+(aviso?'<p class="erro" role="alert">'+esc(aviso)+'</p>':'')+
+    '<div class="bloco"><h1>Jogo do Impostor</h1><p>Todo mundo recebe a mesma palavra, menos uma pessoa. Descubram quem é pelas dicas.</p></div>'+
+    '<div class="bloco"><button class="bt" id="bTV">Esta tela é a TV</button><p class="fraco">Abre a sala e mostra o código. Use na TV ou no computador.</p></div>'+
+    '<div class="bloco"><button class="bt leve" id="bCel">Entrar pelo celular</button><p class="fraco">Você vai precisar do código que aparece na TV.</p></div></div>';
+  q('#bTV').onclick=function(){
+    var b=this;b.disabled=true;b.textContent='Abrindo a sala…';
+    rpc('imp_criar_sala').then(function(d){guarda('imp_tv',d.tv);abreTV(d.tv);})
+    .catch(function(e){inicio(e.message);});
+  };
+  q('#bCel').onclick=function(){entrar('');};
+}
+
+// ---------- entrar pelo celular ----------
+function entrar(cod){
+  para();cor('espera');
+  var foto='';
+  app.innerHTML='<div class="cel"><h1>Entre no jogo</h1><form novalidate>'+
+    '<div><label class="rot" for="cod">Código da TV</label><input class="campo cod" id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(cod)+'"></div>'+
+    '<div><label class="rot" for="nome">Seu nome</label><input class="campo" id="nome" maxlength="14" autocomplete="given-name" value="'+esc(le('imp_nome'))+'"></div>'+
+    '<div><input class="oculto" type="file" id="arq" accept="image/*" capture="user"><label class="selfie" for="arq"><span class="quadro" id="quadro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></span><span><b id="fTit">Tirar selfie</b><span class="fraco">Ela aparece na TV e para quem estiver na sala.</span></span></label></div>'+
+    '<p class="erro" role="alert" id="err" hidden></p><button class="bt">Entrar na sala</button></form></div>';
+  var err=q('#err'), bt=q('.bt');
+  function falha(m){err.textContent=m;err.hidden=!m;}
+  q('#arq').onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    q('#fTit').textContent='Preparando a foto…';
+    reduz(f).then(function(d){foto=d;q('#quadro').style.backgroundImage='url('+d+')';q('#quadro').innerHTML='';q('#fTit').textContent='Tirar outra';falha('');})
+    .catch(function(){q('#fTit').textContent='Tirar selfie';falha('Não consegui abrir essa foto. Tente tirar outra.');});
+  };
+  q('form').onsubmit=function(ev){
+    ev.preventDefault();
+    var c=q('#cod').value.trim().toUpperCase(), n=q('#nome').value.trim();
+    if(c.length!==4)return falha('O código tem 4 letras. Olhe na TV.');
+    if(n.length<2)return falha('Escreva seu nome, com pelo menos 2 letras.');
+    if(!foto)return falha('Tire uma selfie para entrar.');
+    falha('');bt.disabled=true;bt.textContent='Entrando…';
+    rpc('imp_entrar',{p_codigo:c,p_nome:n,p_foto:foto}).then(function(d){
+      guarda('imp_nome',n);guarda('imp_cel',d.token+'|'+d.codigo);abreCel(d.token);
+    }).catch(function(e){bt.disabled=false;bt.textContent='Entrar na sala';falha(e.message);});
+  };
+}
+function reduz(arq){
+  return new Promise(function(ok,nao){
+    var u=URL.createObjectURL(arq), im=new Image();
+    im.onerror=function(){URL.revokeObjectURL(u);nao();};
+    im.onload=function(){
+      try{
+        var L=320,l=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=L;
+        var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,L,L);
+        x.drawImage(im,(im.naturalWidth-l)/2,(im.naturalHeight-l)/2,l,l,0,0,L,L);
+        var qd=.78,d=c.toDataURL('image/jpeg',qd);
+        while(d.length>90000&&qd>.3){qd-=.12;d=c.toDataURL('image/jpeg',qd);}
+        URL.revokeObjectURL(u);ok(d);
+      }catch(e){nao();}
+    };
+    im.src=u;
+  });
+}
+
+// ---------- celular: a partida ----------
+function abreCel(t){
+  modo='cel';token=t;est=null;acordado();
+  app.innerHTML='<div class="cel"><div class="topo"><span id="sala"></span><button id="sair">Sair</button></div>'+
+    '<div class="bloco" id="tit" aria-live="polite"><h2>Entrando…</h2></div><button class="segredo" id="seg" type="button" hidden></button>'+
+    '<div id="acao"></div><p class="erro" role="alert" id="err" hidden></p><div class="dono" id="dono" hidden></div></div>';
+  q('#sair').onclick=function(){
+    if(!confirm('Sair da sala?'))return;
+    rpc('imp_sair',{p_token:token}).catch(function(){}).then(function(){guarda('imp_cel','');inicio();});
+  };
+  var seg=q('#seg');
+  function mostra(){if(!est)return;var imp=est.eu.impostor;
+    seg.innerHTML='<span>'+(imp?'A palavra é secreta':'A palavra é')+'</span><span class="placa">'+esc(imp?'Você é o impostor':est.minha)+'</span>';}
+  function cobre(){seg.innerHTML='<span class="placa">Segure para ver</span><span>Não deixe ninguém olhar</span>';}
+  cobre();seg._cobre=cobre;
+  seg.addEventListener('pointerdown',function(e){e.preventDefault();try{seg.setPointerCapture(e.pointerId);}catch(x){}mostra();});
+  ['pointerup','pointercancel','lostpointercapture','blur'].forEach(function(n){seg.addEventListener(n,cobre);});
+  seg.addEventListener('contextmenu',function(e){e.preventDefault();});
+  seg.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();mostra();}});
+  seg.addEventListener('keyup',cobre);
+  q('#acao').addEventListener('click',function(e){
+    var x=e.target.closest('[data-tirar]'), p=e.target.closest('[data-tocar]');
+    if(x){var j=acha(x.getAttribute('data-tirar'));if(j&&confirm('Tirar '+j.nome+' da sala?'))faz('imp_remover',{p_alvo:j.id});}
+    else if(p){est.eu.voto=p.getAttribute('data-tocar');pinta();faz('imp_tocar',{p_alvo:est.eu.voto});}
+  });
+  q('#acao').addEventListener('submit',function(e){e.preventDefault();
+    var v=q('#dica').value.trim();if(!v)return erroCel('Escreva uma dica antes de enviar.');
+    faz('imp_dica',{p_dica:v});});
+  q('#dono').addEventListener('click',function(e){if(e.target.closest('.bt'))avanca();});
+  ciclo();
+}
+function erroCel(m){var e=q('#err');if(e){e.textContent=m||'';e.hidden=!m;}}
+function faz(nome,args){
+  if(ocupado)return;ocupado=true;erroCel('');
+  ger++;clearTimeout(timer);           // resposta antiga não pode desfazer o toque
+  args.p_token=token;
+  rpc(nome,args).catch(function(e){if(e.message!=='SESSAO_INVALIDA')erroCel(e.message);})
+  .then(function(){ocupado=false;if(modo)ciclo();});
+}
+// Quem precisa agir agora e quantos ainda faltam.
+function contagem(){
+  var quem=est.jogadores.filter(function(j){return j.jogando&&(est.final&&est.fase==='votacao'?!j.vivo:j.vivo);});
+  var ok=quem.filter(function(j){return est.fase==='dicas'?j.escreveu:j.tocou;}).length;
+  return {total:quem.length,ok:ok,falta:quem.length-ok};
+}
+function avanca(){
+  var f=est.fase,c=contagem();
+  if(c.falta&&f==='dicas'&&!confirm((c.falta===1?'Falta 1 dica.':'Faltam '+c.falta+' dicas.')+' Abrir a votação mesmo assim?'))return;
+  if(c.falta&&f==='votacao'&&!confirm((c.falta===1?'Falta 1 voto.':'Faltam '+c.falta+' votos.')+' Encerrar mesmo assim?'))return;
+  if(c.falta&&f==='eliminacao'&&!confirm('Nem todo mundo tocou. Se o impostor não escolheu, o jogo sorteia. Continuar?'))return;
+  faz('imp_avancar',{p_fase:f});
+}
+function cartoes(lista,opc){
+  return '<div class="gente'+(lista.length<5?' poucos':'')+'">'+lista.map(function(j){
+    var dentro='<span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b>'+(opc.dica&&j.dica?'<i>'+esc(j.dica)+'</i>':'')+(opc.dono&&j.dono?'<i>Comanda o jogo</i>':'');
+    if(opc.tocar)return '<button type="button" class="pes'+(est.eu.voto===j.id?' sel':'')+'" aria-pressed="'+(est.eu.voto===j.id)+'" data-tocar="'+j.id+'">'+dentro+'</button>';
+    return '<div class="pes">'+dentro+(opc.tirar&&j.id!==est.eu.id?'<button type="button" class="tirar" data-tirar="'+j.id+'" aria-label="Tirar '+esc(j.nome)+'">×</button>':'')+'</div>';
+  }).join('')+'</div>';
+}
+function pintaCel(){
+  var eu=est.eu,f=est.fase,n=est.jogadores.length,t='',s='',a='',bt='',trava=false,c=contagem();
+  var dono=est.jogadores.filter(function(j){return j.dono;})[0], nomeDono=dono?dono.nome:'';
+  var alvos=est.jogadores.filter(function(j){return j.vivo&&j.id!==eu.id;});
+  var meu=eu.voto&&acha(eu.voto);
+  if(f==='espera'){
+    t=eu.dono?'Você comanda o jogo':'Você entrou';
+    s=n<3?(3-n===1?'Falta 1 pessoa para começar.':'Faltam '+(3-n)+' pessoas para começar.'):(eu.dono?'Quando todo mundo entrar, comece.':'Espere '+nomeDono+' começar.');
+    a=cartoes(est.jogadores,{dono:true,tirar:eu.dono});bt='Começar';trava=n<3;
+  }else if(f==='fim'){
+    var imp=est.jogadores.filter(function(j){return j.impostor;})[0];
+    t=est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu';
+    s=(imp?(imp.id===eu.id?'Você era o impostor.':imp.nome+' era o impostor.'):'')+' A palavra era '+est.palavra+'.';
+    a=imp?'<span class="heroi"><span class="foto"'+fotoCss(imp.id)+'></span></span>':'';
+    bt='Jogar de novo';trava=n<3;
+  }else if(!eu.jogando){
+    t='Você entra na próxima';s='A partida já começou. Acompanhe pela TV.';
+  }else if(f==='anuncio'){
+    var x=acha(est.eliminado);
+    t=x&&x.id===eu.id?'Você saiu':(x?x.nome:'Alguém')+' saiu';
+    s=x&&x.id===eu.id?'O impostor escolheu você. No duelo final, você ajuda a votar.':'O impostor continua entre vocês.';
+  }else if(f==='dicas'){
+    if(!eu.vivo){t=est.final?'Duelo final':'Você está fora';s=est.final?'Leia as duas dicas na TV e se prepare para votar.':'Acompanhe pela TV. No duelo final, você vota.';}
+    else if(eu.dica){t='Dica enviada';s='Você escreveu “'+eu.dica+'”. '+(c.falta?(c.falta===1?'Falta 1 pessoa.':'Faltam '+c.falta+' pessoas.'):'Conversem e abram a votação.');}
+    else{
+      t=est.final?'Duelo final':'Escreva uma dica';s='Categoria: '+est.categoria+'. Dê uma pista sem entregar a palavra.';
+      a='<form novalidate><div><label class="rot" for="dica">Sua dica, até 20 letras</label><input class="campo" id="dica" maxlength="20" autocomplete="off"></div><button class="bt">Enviar dica</button></form>';
+    }
+  }else if(f==='votacao'){
+    if(eu.participa){t='Quem é o impostor?';s=meu?'Seu voto: '+meu.nome+'. Dá para trocar até o último voto.':'Toque na foto para votar.';a=cartoes(alvos,{tocar:true,dica:true});}
+    else if(est.final){t='Estão julgando vocês';s='Quem saiu do jogo está votando. Boa sorte.';}
+    else{t='Você está fora';s='O grupo está votando. No duelo final, você vota.';}
+  }else if(f==='eliminacao'){
+    if(eu.participa){t='Toque em uma pessoa';s=meu?'Você tocou em '+meu.nome+'.':'O grupo errou. Todo mundo toca, mas só o toque do impostor elimina.';a=cartoes(alvos,{tocar:true});}
+    else{t='O grupo errou';s='O impostor está escolhendo quem sai.';}
+  }
+  if(f==='dicas')bt='Abrir votação';
+  if(f==='votacao')bt='Encerrar votação';
+  if(f==='eliminacao')bt='Mostrar quem saiu';
+  if(f==='anuncio')bt='Próxima rodada';
+
+  poe(q('#sala'),'Sala '+esc(est.codigo));
+  poe(q('#tit'),'<h2>'+esc(t)+'</h2><p>'+esc(s)+'</p>');
+  var seg=q('#seg'), ver=eu.jogando&&(f==='dicas'||f==='votacao'||f==='eliminacao')&&(eu.vivo||est.final);
+  var marca=est.partida+'.'+est.rodada+f;
+  if(seg._marca!==marca){seg._marca=marca;seg._cobre();erroCel('');window.scrollTo(0,0);}
+  seg.hidden=!ver;
+  poe(q('#acao'),a);
+  var d=q('#dono');d.hidden=!eu.dono;
+  var resta=f==='dicas'||f==='votacao'||f==='eliminacao'?'<p>'+c.ok+' de '+c.total+(f==='dicas'?' escreveram':f==='votacao'?' votaram':' tocaram')+'</p>':'';
+  poe(d,resta+'<button class="bt"'+(trava?' disabled':'')+'>'+bt+'</button>');
+}
+
+// ---------- TV ----------
+function abreTV(t){
+  modo='tv';token=t;est=null;acordado();
+  app.innerHTML='<div class="tv"><section class="lado"><div class="bloco" id="painel" style="gap:2.6vh"></div><div class="rodape"><span id="pe"></span><button id="cheia">Tela cheia</button><button id="nova">Nova sala</button></div></section><section class="grade" id="grade"></section></div>';
+  q('#cheia').onclick=function(){
+    var d=document,e=d.documentElement;
+    if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+    else{var fn=e.requestFullscreen||e.webkitRequestFullscreen;if(fn)fn.call(e);}
+  };
+  q('#nova').onclick=function(){if(confirm('Fechar esta sala e abrir outra? Todos terão que entrar de novo.')){guarda('imp_tv','');inicio();}};
+  ciclo();
+}
+function qr(txt){var k=qrcode(0,'M');k.addData(txt);k.make();return k.createSvgTag({cellSize:4,margin:8,scalable:true});}
+function pintaTV(){
+  var f=est.fase,h='',c=contagem(),js=est.jogadores,n=js.length;
+  var url=location.origin+location.pathname.replace(/index\.html$/,'')+'?sala='+est.codigo;
+  var conta='<p class="conta">'+c.ok+' de '+c.total+(f==='dicas'?' escreveram':f==='votacao'?' votaram':' tocaram')+'</p>';
+  if(f==='espera'){
+    h='<h1>Jogo do Impostor</h1><p>Aponte a câmera do celular para o quadrado e tire uma selfie para entrar.</p>'+
+      '<div class="qr"><div class="img">'+qr(url)+'</div><div><p>Código</p><div class="placa cod">'+esc(est.codigo)+'</div></div></div>'+
+      '<p>'+(n<3?'Precisa de pelo menos 3 pessoas.':plural(n,'pessoa','pessoas')+' na sala. '+esc(js.filter(function(j){return j.dono;}).map(function(j){return j.nome;})[0]||'')+' começa pelo celular.')+'</p>';
+  }else if(f==='dicas'){
+    h='<h1>'+(est.final?'Duelo final':'Escrevam uma dica')+'</h1><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+
+      '<p>'+(est.final?'Sobraram dois, e um deles é o impostor. As dicas aparecem juntas na votação.':'Uma pessoa aqui não sabe a palavra. Olhos nas dicas.')+'</p>'+conta;
+  }else if(f==='votacao'){
+    h='<h1>Quem é o impostor?</h1><p>'+(est.final?'Quem já saiu decide agora, pelo celular.':'Conversem e votem pelo celular.')+'</p><div><p>Categoria</p><div class="placa cat">'+esc(est.categoria)+'</div></div>'+conta;
+  }else if(f==='eliminacao'){
+    h='<h1>O grupo errou</h1><p>O impostor vai tirar alguém do jogo. Todo mundo toca em uma pessoa no celular, para ninguém saber quem escolheu.</p>'+conta;
+  }else if(f==='anuncio'){
+    var x=acha(est.eliminado);
+    h=(x?'<div class="retrato cinza"'+fotoCss(x.id)+'></div>':'')+'<h1>'+esc(x?x.nome:'Alguém')+' saiu</h1><p>Não era o impostor. '+(js.filter(function(j){return j.vivo;}).length===2?'Agora é o duelo final.':'O impostor continua entre vocês.')+'</p>';
+  }else{
+    var i=js.filter(function(j){return j.impostor;})[0];
+    h=(i?'<div class="retrato"'+fotoCss(i.id)+'></div>':'')+'<h1>'+(est.vencedor==='grupo'?'O grupo venceu':'O impostor venceu')+'</h1><p>'+(i?esc(i.nome)+' era o impostor. ':'')+'A palavra era <b>'+esc(est.palavra)+'</b>.</p>';
+  }
+  poe(q('#painel'),h);
+  poe(q('#pe'),f==='espera'?'':'Sala <span class="cod">'+esc(est.codigo)+'</span>');
+  var g=q('#grade'), lado=tamanho(g,n);
+  g.style.setProperty('--lado',lado+'px');
+  poe(g,n?js.map(function(j){
+    var txt='',dica=false,cl='';
+    if(f==='espera')txt=j.dono?'Comanda o jogo':'';
+    else if(!j.jogando)txt='Entra na próxima';
+    else if(f==='fim'){var v=j.voto&&acha(j.voto);txt=j.impostor?'Impostor':v?'Votou em '+v.nome:'';}
+    else if(!j.vivo)txt=est.final&&f==='votacao'?(j.tocou?'Votou':'Votando…'):'Fora';
+    else if(j.dica&&f!=='anuncio'){txt=j.dica;dica=true;}
+    else if(f==='dicas')txt=j.escreveu?'Escreveu':'Pensando…';
+    if(f==='fim'?j.impostor:(f==='votacao'||f==='eliminacao')&&j.tocou&&j.vivo)cl+=' alvo';
+    if(f!=='espera'&&f!=='fim'&&!j.vivo)cl+=' fora';
+    var tam=dica?' style="font-size:'+Math.round(Math.min(lado*.19,lado/(txt.length*.5)))+'px"':'';
+    return '<div class="pes'+cl+'"><span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b><i class="'+(dica?'dica':'')+'"'+tam+'>'+esc(txt)+'</i></div>';
+  }).join(''):'<p class="vazio">Quem entrar aparece aqui. A primeira pessoa comanda o jogo.</p>');
+}
+// Maior tamanho de foto em que todo mundo cabe na tela.
+function tamanho(g,n){
+  var W=g.clientWidth,H=g.clientHeight||innerHeight*.9,m=0;
+  for(var c=1;c<=Math.max(1,n);c++)m=Math.max(m,Math.min(W/c/1.075,H/Math.ceil(n/c)/1.5));
+  return Math.floor(Math.min(m,H*.5));
+}
+window.addEventListener('resize',function(){if(modo==='tv'&&est)pintaTV();});
+
+// ---------- partida: decide que tela abrir ----------
+var sala=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+var cel=le('imp_cel').split('|'), tv=le('imp_tv');
+if(sala){if(cel[0]&&cel[1]===sala)abreCel(cel[0]);else entrar(sala);}
+else if(tv)abreTV(tv);
+else if(cel[0])abreCel(cel[0]);
+else inicio();
+})();
+</script>
+</body>
+</html>
