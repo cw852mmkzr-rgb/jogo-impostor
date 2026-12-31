@@ -230,7 +230,7 @@ function pinta(){
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&modo){acordado();ciclo();}});
 
 // ---------- tempo para responder ----------
-var LIMITE=25, FOLGA=1.2, prazo=0, avisado='', enviado='';
+var LIMITE=30, FOLGA=1.2, prazo=0, avisado='', enviado='';
 function agora(){return window.performance?performance.now():Date.now();}
 function etapa(){return est.partida+'.'+est.rodada+est.fase;}
 setInterval(function(){
@@ -256,7 +256,7 @@ setInterval(function(){
 var RELOGIO='<div class="tempo" id="tempo" role="timer" aria-label="Tempo para responder" hidden><span class="num"></span><span class="barra"><span></span></span></div>';
 
 // ---------- versão nova: troca a página sozinha entre uma partida e outra ----------
-var VERSAO='2026-12-30d';
+var VERSAO='2026-12-30e';
 setInterval(function(){
   if(document.hidden||(est&&est.fase!=='espera'&&est.fase!=='fim')||q('form'))return;
   fetch('versao.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){
