@@ -72,6 +72,7 @@ form{display:flex;flex-direction:column;gap:18px}
 .foto{display:block;width:100%;padding-top:100%;border-radius:6px;background:rgba(127,127,127,.35) center/cover}
 .pes b{display:block;margin-top:6px;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
 .pes i{display:block;font-style:normal;font-size:16px;line-height:1.25;color:var(--fraca);overflow-wrap:anywhere}
+.pes i.disse{font-family:Anton,Impact,sans-serif;font-size:22px;line-height:1.2;color:var(--tinta)}
 .pes.sel .foto{box-shadow:0 0 0 5px var(--fundo),0 0 0 10px var(--botao)}
 .pes.sel b{color:var(--botao);text-decoration:underline;text-underline-offset:3px}
 .pes .tirar{position:absolute;top:0;right:0;width:44px;height:44px;border:0;border-radius:0 6px 0 6px;background:#1b1420;color:#fff;font-size:24px;line-height:1}
@@ -133,6 +134,8 @@ form{display:flex;flex-direction:column;gap:18px}
 .grade .pes b{font-size:calc(var(--lado)*.105);margin-top:calc(var(--lado)*.03);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grade .pes i{height:calc(var(--lado)*.24);line-height:calc(var(--lado)*.22);font-size:calc(var(--lado)*.095);white-space:nowrap;overflow:hidden}
 .grade .pes i.dica{font-family:Anton,Impact,sans-serif;color:var(--tinta)}
+.grade.votacao .foto{padding-top:78%}
+.grade.votacao .pes i{height:calc(var(--lado)*.46);line-height:1.12;white-space:normal}
 .grade .pes.alvo .foto{box-shadow:0 0 0 .8vh var(--botao)}
 .faixa{flex:none;display:flex;align-items:baseline;gap:1.6vw;padding-top:1.6vh;border-top:.3vh solid var(--linha)}
 .faixa h2{flex:none;font-size:3.6vh}
@@ -253,13 +256,14 @@ setInterval(function(){
 var RELOGIO='<div class="tempo" id="tempo" role="timer" aria-label="Tempo para responder" hidden><span class="num"></span><span class="barra"><span></span></span></div>';
 
 // ---------- versão nova: troca a página sozinha entre uma partida e outra ----------
-var VERSAO='2026-12-30c';
+var VERSAO='2026-12-30d';
 setInterval(function(){
   if(document.hidden||(est&&est.fase!=='espera'&&est.fase!=='fim')||q('form'))return;
   fetch('versao.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){
     v=v.trim();if(!v||v===VERSAO||v.length>20)return;
-    try{if(sessionStorage.imp_v===v)return;sessionStorage.imp_v=v;}catch(e){return;}
-    location.reload();
+    try{var k='imp_v'+v,x=+sessionStorage[k]||0;if(x>2)return;sessionStorage[k]=x+1;}catch(e){return;}
+    // Sem isto o navegador podia recarregar a página antiga guardada.
+    return fetch(location.pathname+location.search,{cache:'reload'}).then(function(){location.reload();});
   }).catch(function(){});
 },45000);
 
@@ -444,7 +448,7 @@ function avanca(){
 }
 function cartoes(lista,opc){
   return '<div class="gente'+(lista.length<5?' poucos':'')+'">'+lista.map(function(j){
-    var dentro='<span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b>'+(opc.dono&&j.dono?'<i>Comanda o jogo</i>':'');
+    var dentro='<span class="foto"'+fotoCss(j.id)+'></span><b>'+esc(j.nome)+'</b>'+(opc.dono&&j.dono?'<i>Comanda o jogo</i>':'')+(opc.dica?'<i'+(j.dica?' class="disse">'+esc(j.dica):'>Sem dica')+'</i>':'');
     if(opc.tocar&&IOS)return '<div class="pes'+(est.eu.voto===j.id?' sel':'')+'" style="position:relative" data-tocar="'+j.id+'">'+dentro+chave((est.eu.voto===j.id?'Escolhido: ':'Escolher ')+j.nome)+'</div>';
     if(opc.tocar)return '<button type="button" class="pes'+(est.eu.voto===j.id?' sel':'')+'" aria-pressed="'+(est.eu.voto===j.id)+'" data-tocar="'+j.id+'">'+dentro+'</button>';
     return '<div class="pes">'+dentro+(opc.tirar&&j.id!==est.eu.id?'<button type="button" class="tirar" data-tirar="'+j.id+'" aria-label="Tirar '+esc(j.nome)+'">×</button>':'')+'</div>';
@@ -495,16 +499,16 @@ function pintaCel(){
     t=x&&x.id===eu.id?'Você saiu':(x?x.nome:'Alguém')+' saiu';
     s=x&&x.id===eu.id?'O impostor escolheu você. No duelo final, você ajuda a votar.':'O impostor continua entre vocês.';
   }else if(f==='dicas'){
-    if(!eu.vivo){t=est.final?'Duelo final':'Você está fora';s=est.final?'As duas dicas aparecem na TV na hora da votação. Você vota.':'Acompanhe pela TV. No duelo final, você vota.';}
+    if(!eu.vivo){t=est.final?'Duelo final':'Você está fora';s=est.final?'As duas dicas aparecem na hora da votação. Você vota.':'Acompanhe pela TV. No duelo final, você vota.';}
     else if(eu.dica){t='Dica enviada';s='Você escreveu “'+eu.dica+'”. '+(c.falta?(c.falta===1?'Falta 1 pessoa.':'Faltam '+c.falta+' pessoas.'):'');}
     else{
       t=est.final?'Duelo final':'Escreva uma dica';s='Categoria: '+est.categoria+'. Dê uma pista sem entregar a palavra.';
       a='<form novalidate><div><label class="rot" for="dica">Sua dica, até 20 letras</label><input class="campo" id="dica" maxlength="20" autocomplete="off"></div><span class="envia"><button class="bt">Enviar dica</button>'+chave('Enviar dica')+'</span></form>';
     }
   }else if(f==='votacao'){
-    if(eu.participa){t='Quem é o impostor?';s=meu?'Seu voto: '+meu.nome+'. Dá para trocar até o último voto.':'Leia as dicas na TV e toque na foto para votar.';a=cartoes(alvos,{tocar:true});}
+    if(eu.participa){t='Quem é o impostor?';s=meu?'Seu voto: '+meu.nome+'. Dá para trocar até o último voto.':'Leia as dicas e toque na foto para votar.';a=cartoes(alvos,{tocar:true,dica:true});}
     else if(est.final){t='Estão julgando vocês';s='Quem saiu do jogo está votando. Boa sorte.';}
-    else{t='Você está fora';s='O grupo está votando. No duelo final, você vota.';}
+    else{t='Você está fora';s='O grupo está votando. No duelo final, você vota.';a=cartoes(alvos,{dica:true});}
   }else if(f==='eliminacao'){
     if(eu.participa){t='Toque em uma pessoa';s=meu?'Você tocou em '+meu.nome+'.':'O grupo errou. Todo mundo toca, mas só o toque do impostor elimina.';a=cartoes(alvos,{tocar:true});}
     else{t='O grupo errou';s='O impostor está escolhendo quem sai.';}
@@ -571,7 +575,8 @@ function pintaTV(){
   var fx=q('#geral');fx.hidden=!est.partida||f==='fim'||!n;
   poe(fx,'<h2>Placar geral, até '+META+'</h2><ol>'+js.slice().sort(function(a,b){return b.pontos-a.pontos;}).map(function(j){return '<li>'+esc(j.nome)+'<b>'+j.pontos+'</b></li>';}).join('')+'</ol>');
   poe(q('#pe'),f==='espera'?'':'Sala <span class="cod">'+esc(est.codigo)+'</span>');
-  var g=q('#grade'), lado=tamanho(g,n);
+  var g=q('#grade');g.className='grade '+f;
+  var lado=tamanho(g,n);
   g.style.setProperty('--lado',lado+'px');
   if(f==='fim'){
     var duas=n>8, qtd=duas?Math.ceil(n/2):n, lin=Math.floor(Math.min(innerHeight*.13,(g.clientHeight-innerHeight*.11)/qtd));
@@ -589,9 +594,15 @@ function pintaTV(){
     else if(f==='votacao')txt='Sem dica';
     if((f==='votacao'||f==='eliminacao')&&j.tocou&&j.vivo)cl+=' alvo';
     if(f!=='espera'&&!j.vivo)cl+=' fora';
-    var tam=dica?' style="font-size:'+Math.round(Math.min(lado*.19,lado/(txt.length*.5)))+'px"':'';
+    var tam=dica?' style="font-size:'+letra(txt,lado)+'px"':'';
     return '<div class="pes'+cl+'"><span class="foto"'+fotoCss(j.id)+'></span>'+(valendo?'<span class="pt" aria-label="'+plural(j.pontos,'ponto','pontos')+'">'+j.pontos+'</span>':'')+'<b>'+esc(j.nome)+'</b><i class="'+(dica?'dica':'')+'"'+tam+'>'+esc(txt)+'</i></div>';
   }).join(''):'<p class="vazio">Quem entrar aparece aqui. A primeira pessoa comanda o jogo.</p>');
+}
+// Maior letra em que a dica cabe: numa linha só ou quebrada em duas.
+function letra(t,lado){
+  var p=t.split(' '),um=Math.min(.32,1/(t.length*.5)),dois=0;
+  for(var i=1;i<p.length;i++)dois=Math.max(dois,Math.min(.2,1/(Math.max(p.slice(0,i).join(' ').length,p.slice(i).join(' ').length)*.52)));
+  return Math.round(lado*Math.max(um,dois));
 }
 // Maior tamanho de foto em que todo mundo cabe na tela.
 function tamanho(g,n){
