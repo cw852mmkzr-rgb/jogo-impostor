@@ -256,7 +256,7 @@ setInterval(function(){
 var RELOGIO='<div class="tempo" id="tempo" role="timer" aria-label="Tempo para responder" hidden><span class="num"></span><span class="barra"><span></span></span></div>';
 
 // ---------- versão nova: troca a página sozinha entre uma partida e outra ----------
-var VERSAO='2026-12-30e';
+var VERSAO='2026-12-31a';
 setInterval(function(){
   if(document.hidden||(est&&est.fase!=='espera'&&est.fase!=='fim')||q('form'))return;
   fetch('versao.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){
@@ -454,8 +454,8 @@ function cartoes(lista,opc){
     return '<div class="pes">'+dentro+(opc.tirar&&j.id!==est.eu.id?'<button type="button" class="tirar" data-tirar="'+j.id+'" aria-label="Tirar '+esc(j.nome)+'">×</button>':'')+'</div>';
   }).join('')+'</div>';
 }
-// Quem lidera sozinho com 30 pontos ou mais no fim de uma partida ganha o jogo.
-var META=30;
+// Quem lidera sozinho com 23 pontos ou mais no fim de uma partida ganha o jogo.
+var META=23;
 function campeao(){return est.fase==='fim'&&est.campeao?acha(est.campeao):null;}
 function empatou(){
   var m=Math.max.apply(null,est.jogadores.map(function(j){return j.pontos;}).concat(0));
